@@ -95,7 +95,10 @@ class WhisperGuideBackend:
         self.cancel()
         features = self.model.feature_extractor(clip, padding=0)
         encoded = self.model.encode(features)
-        aligned = self.model.find_alignment(self.tokenizer, [tokens], encoded, round(len(clip)/160))[0]
+        # Alignment expects the frame count of the unpadded spectrogram.
+        aligned = self.model.find_alignment(
+            self.tokenizer, [tokens], encoded, features.shape[-1]
+        )[0]
         self.cancel()
         result, cursor = [], 0
         for word in words:

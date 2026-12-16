@@ -68,6 +68,27 @@ class SourceSilenceClockTests(unittest.TestCase):
         self.assertEqual(trim_source_silence(audio,words),words)
 
 
+class WhisperGuideFrameTests(unittest.TestCase):
+    def test_alignment_uses_the_actual_spectrogram_frame_count(self):
+        frame_count = 1118
+        audio = np.zeros(frame_count * 160 + 120, dtype=np.float32)
+        backend = object.__new__(WhisperGuideBackend)
+        backend.cancel = Mock()
+        backend.tokenizer = Mock()
+        backend.tokenizer.encode.return_value = [23]
+        backend.model = Mock()
+        backend.model.feature_extractor.return_value = np.zeros((80, frame_count), dtype=np.float32)
+        words = [dict(word=' light', start=.2, end=.5, probability=.9)]
+        backend.model.find_alignment.return_value = [words]
+
+        result = backend.align(audio, 0., len(audio) / 16000, ['light'])
+
+        self.assertEqual(result, words)
+        backend.model.find_alignment.assert_called_once_with(
+            backend.tokenizer, [[23]], backend.model.encode.return_value, frame_count
+        )
+
+
 class IndependentVerseRecoveryTests(unittest.TestCase):
     def recover(self, words, expected=None, earliest=10.):
         backend=object.__new__(WhisperGuideBackend)
