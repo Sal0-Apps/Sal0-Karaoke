@@ -50,7 +50,30 @@ const files={'/':[html,'text/html'],'/appearance.js':[js,'text/javascript'],'/ap
   assert(Math.abs(morph.first-morph.second)>1,'Reference paths must actually morph');assert.equal(morph.visible,'0');
   assert.equal(cycle.morphs,4);assert(cycle.results.length>=2);assert.deepEqual(cycle.before,cycle.after);
   for(const item of cycle.results){assert.equal(item.direction,'normal');assert(item.backgroundOnly);assert(item.jump<.01,'Cycle boundary must be continuous');}
+  // Glass changes must leave the running scene and the icon observer alone.
+  const glass=await page.evaluate(()=>{
+   const slider=document.getElementById('sal0-glass');
+   const observer=new MutationObserver(()=>{});
+   observer.observe(document.documentElement,{attributeFilter:['data-sal0-look']});
+   slider.value='53';
+   slider.dispatchEvent(new Event('input'));
+   slider.dispatchEvent(new Event('change'));
+   const writes=observer.takeRecords().length;
+   observer.disconnect();
+   const meter=document.createElement('span');
+   meter.className='sal0-brand-mark';
+   meter.innerHTML='<i class="sal0-power-orbit"></i>';
+   document.querySelector('header').append(meter);
+   return [writes,JSON.parse(localStorage.getItem('sal0.appearance.v1')).glass,
+    getComputedStyle(document.querySelector('.card')).backdropFilter];
+  });
+  assert.deepEqual(glass,[0,53,'none']);
   await page.evaluate(()=>window.appearanceScene=document.querySelector('#sal0-scene'));const before=await page.locator('#sal0-scene').boundingBox();await page.evaluate(()=>scrollTo(0,1000));await page.waitForFunction(()=>scrollY>0);const after=await page.locator('#sal0-scene').boundingBox();assert.equal(after.y,0);assert.equal(before.height,after.height);assert(await page.evaluate(()=>appearanceScene===document.querySelector('#sal0-scene')));
+  await page.waitForSelector('header .sal0-brand-mark[data-sal0-offscreen]');
+  assert.equal(await page.locator('header .sal0-power-orbit').evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
+  await page.evaluate(()=>scrollTo(0,0));
+  await page.waitForSelector('header .sal0-brand-mark:not([data-sal0-offscreen])');
+  assert.equal(await page.locator('header .sal0-power-orbit').evaluate(el=>getComputedStyle(el).animationPlayState),'running');
   await page.reload();await page.waitForSelector('#sal0-scene');assert.equal(await page.locator('html').getAttribute('data-sal0-look'),'wall');assert.equal(await page.locator('html').getAttribute('data-sal0-mode'),'light');await page.screenshot({path:path.join(screenshots,'mobile-light.png')});assert.deepEqual(errors,[]);
   await page.emulateMedia({reducedMotion:'reduce'});await page.evaluate(()=>localStorage.removeItem('sal0.appearance.v1'));await page.reload();await page.waitForSelector('#sal0-scene[data-paused=true]');await page.getByRole('button',{name:'Escolher tema visual',exact:true}).click();assert(!(await page.getByRole('switch',{name:'Animações suaves',exact:false}).isChecked()));await page.getByRole('switch',{name:'Animações suaves',exact:false}).check();assert.equal(await page.locator('#sal0-scene').getAttribute('data-paused'),'false');assert(await page.evaluate(()=>!document.querySelector('#sal0-scene svg').animationsPaused()));
   console.log('Appearance OK: single labeled header control, native modes, legacy, persistence, motion boundaries, fixed content and stable scrolling under CSP.');

@@ -1,3 +1,9 @@
+## 12.8.3 — Interface e movimento
+
+- Ajusta o enquadramento do microfone, anima o ícone de legendas no modo ativo e melhora o contraste dos botões e a busca no celular.
+- Mantém os cartões transparentes com desfoque concentrado no cabeçalho e na navegação.
+- Ajusta as ondas para telas em pé e pausa efeitos fora da área visível.
+
 ## 12.8.2 — Menor consumo em repouso
 
 - Libera o Whisper, o VAD e buffers ao concluir, falhar ou pausar uma execução.
