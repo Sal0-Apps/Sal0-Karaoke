@@ -890,7 +890,7 @@ def active_queue_pipeline_for_user(current_user: dict, job_id: str = "") -> dict
         active = next((item for item in processing_queue if item.get("status") == "processing"
             and (is_admin(current_user) or item.get("owner_username") == current_user.get("username"))), None)
         retained = next((item for item in reversed(processing_queue)
-            if item.get("owner_username") == current_user.get("username")), None)
+            if item.get("owner_username") == current_user.get("username") and queue_cache.is_listed(item)), None)
         return dict((active or retained or {}).get("pipeline") or {})
 
 
@@ -1098,6 +1098,8 @@ def get_processing_queue(current_user: dict = Depends(get_current_user), include
         waiting = 0
         visible = []
         for job in processing_queue:
+            if not queue_cache.is_listed(job):
+                continue
             if not include_completed and (job.get("status") not in ACTIVE_QUEUE_STATUSES or job.get("cancel_requested")):
                 continue
             position = None
@@ -1147,20 +1149,32 @@ def resume_processing_queue(current_user: dict = Depends(get_current_user)):
 
 
 @app.delete("/api/queue/{job_id}")
-def remove_queued_job(job_id: str, current_user: dict = Depends(get_current_user)):
+def remove_queued_job(job_id: str, current_user: dict = Depends(get_current_user), after_finish: bool = False):
     with processing_queue_lock:
         job = next((item for item in processing_queue if item.get("id") == job_id), None)
         if not job:
             raise HTTPException(status_code=404, detail="Item da fila não encontrado.")
         if not (is_admin(current_user) or job.get("owner_username") == current_user.get("username")):
             raise HTTPException(status_code=403, detail="Este item pertence a outro usuário.")
-        if job.get("status") != "queued":
-            raise HTTPException(status_code=409, detail="Somente itens que ainda aguardam podem ser removidos.")
-        job["status"] = "removed"
-        job["message"] = "Removido da execução; arquivos mantidos nesta fila."
-        save_processing_queue_unlocked()
+        if job.get("status") == "processing" and not after_finish:
+            raise HTTPException(status_code=409, detail="O processamento começou. Use Remover ao terminar para manter a execução.")
+        # Keep receipts, editable projects and media on their normal retention cycle.
+        previous = dict(job)
+        job["dismissed"] = True
+        if job.get("status") == "queued" and not after_finish:
+            job["status"] = "removed"
+            job["message"] = "Removido da execução."
+        try:
+            save_processing_queue_unlocked()
+        except OSError:
+            job.clear()
+            job.update(previous)
+            raise HTTPException(status_code=503, detail="Não foi possível salvar a fila. Tente novamente.")
+        removal_status = "cancelled" if job.get("status") == "removed" else "removed"
+        if job.get("status") in ACTIVE_QUEUE_STATUSES:
+            removal_status = "pending"
     processing_queue_event.set()
-    return {"status": "cancelled"}
+    return {"status": removal_status}
 
 
 class QueueMoveRequest(BaseModel):
@@ -3807,6 +3821,7 @@ class EditSegmentModel(BaseModel):
     words: list[EditWordModel] = None
     synced_line: bool = False
     acoustic_animation: bool = False
+    source_index: int | None = None
 
 class ContinueProcessModel(BaseModel):
     segments: list[EditSegmentModel]
@@ -3842,7 +3857,8 @@ def get_cache_info(current_user: dict = Depends(get_current_user), job_id: str =
                 "audio_filename": meta.get("audio_filename", "Áudio Atual"),
                 "bg_filename": bg_filename,
                 "lyrics_text": meta.get("lyrics_text", ""),
-                "bg_is_video": bg_is_video
+                "bg_is_video": bg_is_video,
+                "bg_is_original": bool(bg_is_video and uses_original)
             }
         except Exception:
             pass
@@ -3916,6 +3932,7 @@ def public_cached_queue_job(job: dict, waiting_position: int | None = None) -> d
     return {**public_queue_job(job, waiting_position), "batch_id": job.get("batch_id"),
         "revision_of": job.get("revision_of"), "subtitle_only": bool(pipeline.get("subtitle_only")),
         "cancel_requested": bool(job.get("cancel_requested")),
+        "dismiss_after_finish": bool(job.get("dismissed")),
         "has_segments": queue_cache.has_segments(cache_dir),
         "can_reprocess": bool(has_source and job.get("status") != "processing")}
 
@@ -3923,8 +3940,8 @@ def public_cached_queue_job(job: dict, waiting_position: int | None = None) -> d
 @app.get("/api/queue-cache")
 def get_queue_cache(current_user: dict = Depends(get_current_user)):
     with processing_queue_lock:
-        jobs = [dict(job) for job in processing_queue
-            if is_admin(current_user) or job.get("owner_username") == current_user.get("username")]
+        jobs = [dict(job) for job in processing_queue if queue_cache.is_listed(job)
+            and (is_admin(current_user) or job.get("owner_username") == current_user.get("username"))]
     return {"jobs": [public_cached_queue_job(job) for job in queue_cache.display_order(jobs)]}
 
 
@@ -4236,7 +4253,8 @@ def process_karaoke(
     if not has_source and not cache_job_id:
         with processing_queue_lock:
             retained = next((item for item in reversed(processing_queue)
-                if item.get("owner_username") == current_user.get("username") and item.get("status") != "processing"), None)
+                if item.get("owner_username") == current_user.get("username") and item.get("status") != "processing"
+                and queue_cache.is_listed(item)), None)
             cache_job_id = (retained or {}).get("id", "")
     if cache_job_id:
         source_job = cached_queue_job(cache_job_id, current_user)

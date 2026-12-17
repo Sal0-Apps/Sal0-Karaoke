@@ -156,13 +156,14 @@ Não há corte fixo de duração no modo. Ainda é necessário ter espaço para 
 
 ## 6. Revisão de texto e tempos
 
-A revisão é ativada antes do envio da tarefa. Quando o processamento chega ao editor:
+Ative a revisão antes do envio ou escolha **Legendas** na fila. Em **Biblioteca → Resultados**, o botão **Legendas** dos vídeos com projeto preservado abre a revisão mesmo que o item já tenha saído da fila.
 
-1. Selecione um trecho e use **Anterior** / **Próxima** para navegar.
-2. Confira o texto e os tempos de início/fim. Os campos aceitam `MM:SS.cc` ou segundos; os inícios devem permanecer em ordem e o fim deve vir depois do início.
-3. Use o player do áudio original. Ao trocar de linha, ele busca o início do verso, sem incluir a abertura do título.
-4. Faça correções e use **Salvar e renderizar**. Para remover uma linha, use a lixeira; uma linha vazia apresenta um erro no editor. Salvar sem alterar os tempos preserva os relógios das palavras do Whisper; a revisão pode corrigir sua grafia. A prévia mostra texto e fundo; a animação é aplicada na renderização final.
-5. Se não desejar editar, use **Continuar sem editar**.
+1. Mova a barra de reprodução do vídeo ou áudio para localizar o trecho. A lista destaca a linha e a prévia mostra o texto durante o intervalo correspondente. A abertura do título fica fora dessa contagem.
+2. Para procurar um verso, digite parte da letra em **Buscar na legenda**. Use as setas para percorrer os resultados. A busca ignora acentos e diferenças entre maiúsculas e minúsculas. **Anterior** e **Próxima** percorrem as linhas na ordem em que aparecem.
+3. Ao rolar a lista durante a reprodução, a rolagem automática para. Marque **Seguir reprodução** para voltar ao trecho que está tocando. Toque em um campo para pausar e editar.
+4. **Linha aqui** cria um campo no tempo do player. **+ Antes** e **+ Depois** inserem linhas junto ao verso escolhido. A lixeira remove apenas a linha correspondente. Confira os tempos sugeridos, em especial quando não há intervalo livre. Os tempos dos versos vizinhos permanecem iguais.
+5. Informe o início e o fim em `MM:SS.cc` ou em segundos. Mantenha os inícios em ordem crescente e o fim de cada verso depois do início. Preencha o texto e mantenha pelo menos uma linha.
+6. Em projetos da fila ou da Biblioteca, **Salvar alterações nesta execução** guarda a revisão para retomar depois. **Salvar e renderizar** gera a nova versão. Em uma revisão durante o processamento, **Continuar sem editar** mantém a transcrição anterior.
 
 No karaokê, a renderização ocorre depois da revisão. No modo SRT, a revisão é do original, antes da tradução opcional. Enquanto aguarda a revisão, esse trabalho mantém a fila ocupada.
 
@@ -195,7 +196,9 @@ Você pode baixar vídeos de fundo pela Biblioteca durante um processamento. O d
 
 Como administrador, use **↑ / ↓** para mover itens aguardando. Um item em processamento não muda de posição. Os demais perfis não veem esses botões.
 
-**Remover** tira um item pendente da execução e conserva seus arquivos nesta fila para ajustes ou reexecução. **Cancelar Processamento** encerra a tarefa atual. A próxima tarefa elegível começa se a fila estiver ativa e não houver uma pausa/revisão impedindo o avanço.
+Toque no título da **Fila de processamento**, no painel do último resultado em **Criar** ou em **Biblioteca → Resultados** para abrir ou recolher. Cada perfil guarda as três escolhas separadamente no navegador ou app daquele dispositivo.
+
+**Remover** tira da lista apenas o item selecionado, inclusive se já foi concluído. Se estiver aguardando, confirme para cancelar sua execução. Durante o processamento, **Remover ao terminar** deixa a tarefa concluir e retira o item da lista ao final. Essas ações preservam os resultados da Biblioteca e mantêm o ciclo normal de limpeza do cache. **Cancelar Processamento** encerra a tarefa atual. A próxima tarefa elegível começa se a fila estiver ativa e não houver uma pausa/revisão impedindo o avanço.
 
 O item em processamento aparece primeiro, seguido dos pendentes na ordem real da fila; os encerrados ficam abaixo. Ao refazer um item, a nova execução aparece entre os pendentes, acima dos resultados já concluídos. Trabalhos encerrados continuam na própria lista com os botões **Legendas**, **Rápido** e **Detalhado**; Legendar vídeo usa **Ajustes**. A lista e o cache são substituídos quando uma nova mídia é aceita após esgotar os pendentes, ou apagados pelo botão **Apagar cache da fila**. Refazer um item conserva a fila atual. Os resultados salvos continuam em **Biblioteca → Resultados**, inclusive depois da troca de fila.
 

@@ -38,6 +38,10 @@ for (const match of HTML.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)) new F
     if(holdNextQueue){holdNextQueue=false;const snapshot=structuredClone(jobs);releaseHeldQueue=()=>fulfill({jobs:snapshot,paused:false});notifyHeldQueue();return;}
     return fulfill({jobs,paused:false});
    }
+   if(u.pathname==='/api/queue/A' && req.method()==='DELETE'){
+    jobs.splice(jobs.findIndex(job=>job.id==='A'),1);
+    return fulfill({status:'removed'});
+   }
    if(u.pathname==='/api/queue-cache'){
     if(req.method()!=='DELETE')throw new Error('The separate queue panel should not be fetched.');
     if(failClear)return route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({detail:'Falha de limpeza; tente novamente.'})});
@@ -236,6 +240,72 @@ for (const match of HTML.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)) new F
   assert(await page.locator('#createTabContent').isVisible());
   assert.equal(await page.locator('#lyricsText').inputValue(),'Guia A');
   assert(requests.some(r=>r.path==='/api/library/history/Finished.mp4/project'));
+  // The three disclosure panels persist independently across polling and reloads.
+  serverStatus={status:'done',progress:100,original_filename:'Finished.mp4',result_available_to_current_user:true};
+  jobs.splice(0,jobs.length,...['A','B'].map(id=>({id,title:id,status:'done',owner_username:'owner',can_reprocess:true,has_segments:true})));
+  await page.setViewportSize({width:390,height:900});
+  await page.reload();
+  const panels=['queueCard','downloadBox','libraryResults'];
+  for(const id of panels){
+   if(id==='libraryResults')await page.locator('#tabBtnLibrary').click();
+   const panel=page.locator('#'+id);
+   await panel.locator('summary').first().click();
+   await page.waitForFunction(id=>localStorage.getItem('sal0.karaoke.panel.owner.'+id)==='closed',id);
+  }
+  await page.reload();
+  await page.waitForFunction(()=>currentUser && latestQueueJobs.length===2 && latestServerStatus?.status==='done');
+  assert.deepEqual(await page.evaluate(ids=>ids.map(id=>document.getElementById(id).open),panels),[false,false,false]);
+  await page.locator('#queueCard > summary').click();
+  await page.locator('[data-cache-id="A"] [data-queue-action="remove"]').click();
+  await page.locator('[data-cache-id="A"]').waitFor({state:'detached'});
+  assert.deepEqual(await rowIds(),['B']);
+  assert.deepEqual(await page.evaluate(ids=>ids.map(id=>document.getElementById(id).open),panels),[true,false,false]);
+  await page.locator('#tabBtnLibrary').click();
+  await page.locator('#libraryResults > summary').click();
+
+  // Use the same archived project, now with a timeline much larger than the screen.
+  saved=Array.from({length:1600},(_,i)=>({start:1+i*3,end:3+i*3,text:i===1300?'Canção distante':'Linha '+(i+1),words:[]}));
+  await page.locator('#libHistoryList').getByRole('button',{name:'Legendas',exact:true}).click();
+  await page.locator('#correctionRows textarea').first().waitFor();
+  const active=page.locator('#correctionRows .active');
+  const editor=page.locator('#correctionList');
+  await active.locator('[data-line="before"]').click();
+  await active.locator('textarea').fill('Abertura');
+  await active.locator('[data-line="after"]').click();
+  await active.locator('textarea').fill('Linha temporária');
+  await active.locator('[data-line="delete"]').click();
+  await page.locator('#correctionSearch').fill('cancao distante');
+  await page.locator('#correctionSearch').press('Enter');
+  assert.equal(await active.locator('textarea').inputValue(),'Canção distante');
+  assert(await editor.locator('.correction-segment').count()<=13);
+  await active.locator('textarea').fill('Canção revisada');
+  await editor.evaluate(list=>{list.scrollTop=list.scrollHeight;});
+  await page.locator('[data-segment-index="1600"]').waitFor({state:'attached'});
+  await editor.evaluate(list=>{list.scrollTop=0;});
+  await page.locator('[data-segment-index="0"]').waitFor({state:'attached'});
+  assert.equal(await page.locator('[data-segment-index="0"] textarea').inputValue(),'Abertura');
+  // Simulate the original video clock without depending on a particular codec.
+  await page.evaluate(()=>{
+   const video=document.getElementById('previewBgVideo');
+   correctionPlayer=video;
+   Object.defineProperties(video,{readyState:{value:4},duration:{value:5000},currentTime:{value:3903.5,writable:true}});
+   video.dispatchEvent(new Event('seeked'));
+  });
+  assert.equal(await active.locator('textarea').inputValue(),'Canção revisada');
+  assert.equal(await page.locator('#previewSubtitleText').textContent(),'');
+  await page.locator('#btnAddSegment').click();
+  assert.equal(await active.locator('[data-field="start"]').inputValue(),'65:03.50');
+  await active.locator('textarea').fill('No tempo do vídeo');
+  await page.locator('#cachedEditorSave').click();
+  await page.waitForFunction(()=>document.getElementById('correctionValidationMessage').textContent==='Alterações salvas nesta execução.');
+  assert.equal(saved.length,1602);
+  assert.equal(saved[1301].text,'Canção revisada');
+  assert.equal(saved[1301].source_index,1300);
+  assert.equal(saved[1302].text,'No tempo do vídeo');
+  assert.equal(saved[1302].source_index,-1);
+  assert.equal(saved[1302].end,3904);
+  assert.equal(saved[1303].source_index,1301);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   assert.deepEqual(errors,[]);
   console.log('Single queue list, finished-item retention, compact actions, stable focus, batch rotation and all revision flows passed.');
  } finally {await browser.close();}

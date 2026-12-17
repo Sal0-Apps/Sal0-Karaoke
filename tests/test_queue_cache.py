@@ -365,6 +365,95 @@ class QueueCacheTests(unittest.TestCase):
         self.scope['save_processing_queue_unlocked']();self.scope['load_processing_queue']()
         self.assertEqual([j['status'] for j in self.scope['processing_queue']],['removed','cancelled'])
         self.assertTrue(Path(a['pipeline']['cache_dir']).exists());self.assertTrue(Path(b['pipeline']['cache_dir']).exists())
+        self.assertEqual([j['id'] for j in self.client.get('/api/queue-cache').json()['jobs']], ['B'])
+
+    def test_remove_one_finished_row_keeps_the_project_and_other_rows_after_restart(self):
+        a = self.job('A')
+        self.job('B', 'error')
+        self.job('other', owner='bob')
+        video = Path(a['pipeline']['library_dir'])/'history'/'A.mp4'
+        video.write_bytes(b'result')
+        a['history_filename'] = video.name
+        self.assertEqual(self.client.delete('/api/queue/other').status_code, 403)
+        self.assertEqual(self.client.delete('/api/queue/unknown').status_code, 404)
+        self.assertEqual(self.client.delete('/api/queue/A').status_code, 200)
+        self.scope['load_processing_queue']()
+        for path in ('/api/queue-cache', '/api/queue?include_completed=true'):
+            self.assertEqual([j['id'] for j in self.client.get(path).json()['jobs']], ['B'])
+        self.assertEqual(video.read_bytes(), b'result')
+        self.assertEqual(self.client.get('/api/queue-cache/A/segments').json()['segments'][0]['text'], 'Texto A')
+        self.assertEqual(self.client.get('/api/library/history/A.mp4/project').json()['job_id'], 'A')
+        self.user['role'] = 'admin'
+        self.assertEqual(self.client.delete('/api/queue/other').status_code, 200)
+
+    def test_removal_during_processing_waits_for_completion_and_rolls_back_on_error(self):
+        a = self.job('A', 'processing')
+        b = self.job('B', 'queued')
+        self.assertEqual(self.client.delete('/api/queue/A').status_code, 409)
+        response = self.client.delete('/api/queue/A?after_finish=true')
+        self.assertEqual(response.json()['status'], 'pending')
+        self.assertTrue(self.client.get('/api/queue?include_completed=true').json()['jobs'][0]['dismiss_after_finish'])
+        self.assertEqual(a['status'], 'processing')
+        self.assertFalse(a.get('cancel_requested'))
+        a['status'] = 'done'
+        self.scope['save_processing_queue_unlocked'] = Mock(side_effect=OSError('disk full'))
+        self.assertEqual(self.client.delete('/api/queue/B').status_code, 503)
+        self.assertEqual(b['status'], 'queued')
+        self.assertFalse(b.get('dismissed'))
+        self.assertEqual([j['id'] for j in self.client.get('/api/queue?include_completed=true').json()['jobs']], ['B'])
+
+    def test_dismissed_active_job_finishes_and_retained_project_can_reopen_after_rotation(self):
+        job_id = uuid.uuid4().hex
+        job = self.job(job_id, 'queued')
+        video = Path(job['pipeline']['library_dir'])/'history'/'Original.mp4'
+        state = {}
+        self.scope.update(state=state, state_lock=threading.Lock(), update_state=Mock(),
+                          StagePauseRequested=type('StagePauseRequested', (Exception,), {}))
+
+        def pipeline(**options):
+            response = self.client.delete('/api/queue/' + job_id + '?after_finish=true')
+            self.assertEqual(response.json()['status'], 'pending')
+            video.write_bytes(b'completed')
+            state.update(status='done', history_filename=video.name)
+
+        self.scope['run_pipeline'] = pipeline
+        self.scope['processing_queue_event'] = SimpleNamespace(
+            wait=Mock(side_effect=[True, StopIteration()]), clear=Mock(), set=Mock())
+        with self.assertRaises(StopIteration):
+            self.scope['processing_queue_worker']()
+        self.assertEqual(job['status'], 'done')
+        self.scope['load_processing_queue']()
+        self.assertEqual(self.client.get('/api/queue?include_completed=true').json()['jobs'], [])
+        response = self.client.post('/api/process', files={'audio_file': ('new.mp4', b'new', 'video/mp4')})
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(self.client.get('/api/library/history/Original.mp4/project').json()['job_id'], job_id)
+        self.assertEqual(self.client.get('/api/queue-cache/' + job_id + '/segments').json()['segments'][0]['start'], 10)
+        self.assertEqual(video.read_bytes(), b'completed')
+
+    def test_inserting_and_removing_a_verse_does_not_retime_the_next_words(self):
+        a = self.job('A')
+        self.assertTrue(self.client.get('/api/cache_info?job_id=A').json()['bg_is_original'])
+        source = Path(a['pipeline']['cache_dir'])/'transcribed_segments.json'
+        original = json.loads(source.read_text())
+        original[0]['words'][0]['alignment_score'] = .91
+        source.write_text(json.dumps(original))
+        url = '/api/queue-cache/A/segments'
+        prior = self.client.get(url).json()['segments'][0]
+        prior['source_index'] = 0
+        fresh = dict(start=4, end=6, text='Verso novo', words=[], source_index=-1)
+        result = self.client.patch(url, json={'segments': [fresh, prior]})
+        self.assertEqual(result.status_code, 200, result.text)
+        saved = result.json()['segments']
+        self.assertEqual([w['start'] for w in saved[0]['words']], [4, 5])
+        self.assertEqual([w['start'] for w in saved[1]['words']], [10.2, 11.7])
+        self.assertEqual(saved[1]['words'][0]['alignment_score'], .91)
+        saved[1]['source_index'] = 1
+        result = self.client.patch(url, json={'segments': saved[1:]})
+        self.assertEqual(result.status_code, 200, result.text)
+        updated = self.client.get(url).json()['segments']
+        self.assertEqual(len(updated), 1)
+        self.assertEqual([w['start'] for w in updated[0]['words']], [10.2, 11.7])
+        self.assertEqual(updated[0]['words'][0]['alignment_score'], .91)
 
     def test_new_revision_drops_render_srt_and_translation_checkpoints(self):
         a=self.job('A',subtitle=True);cache=Path(a['pipeline']['cache_dir'])

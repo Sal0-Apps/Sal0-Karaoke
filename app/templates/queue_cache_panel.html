@@ -111,10 +111,11 @@ function resetYoutubeExtras() {
 }
 function closeCachedEditor() {
     window.cacheEditorActive = false; window.cachedEditorId = '';
-    correctionLoadGeneration++;
-    resetCorrectionPreview();
+    closeCorrectionPreview();
+    setCorrectionBusy(false);
+    lastStatusRenderSignature = '';
     document.getElementById('correctionCard').style.display = 'none';
-    document.getElementById('correctionAudio')?.pause(); isShowingCorrection = false;
+    isShowingCorrection = false;
     document.querySelectorAll('#correctionCard .btn-cancel-task, #correctionCard .btn-add-queue').forEach(button => button.hidden = false);
     document.getElementById('cachedEditorSave')?.remove();
     const skip = document.getElementById('btnSkipEdit'); if (skip) setUiText(skip, '[[sal0:skip]] Pular e renderizar sem alterar');
@@ -125,11 +126,14 @@ async function openCachedEditor(id) {
     for (const form of ['karaokêForm','easyModeForm','subtitleModeForm']) document.getElementById(form).style.display = 'none';
     document.getElementById('creatorModeSwitch').style.display = 'none';
     document.getElementById('correctionCard').style.display = 'block';
-    currentSegments = []; renderSegments(); resetCorrectionPreview();
+    const generation = ++correctionLoadGeneration;
+    currentSegments = [];
+    renderSegments();
+    resetCorrectionPreview();
+    setCorrectionBusy(true);
     const feedback = document.getElementById('correctionValidationMessage');
     feedback.dataset.kind = ''; feedback.textContent = 'Carregando as legendas desta execução…';
     initCorrectionButtonListeners();
-    document.getElementById('btnContinueProcess').disabled = true;
     document.querySelectorAll('#correctionCard .btn-cancel-task, #correctionCard .btn-add-queue').forEach(button => button.hidden = true);
     document.getElementById('btnSkipEdit').textContent = 'Fechar revisão';
     document.getElementById('cachedEditorSave')?.remove();
@@ -139,36 +143,54 @@ async function openCachedEditor(id) {
     document.getElementById('correctionCard').scrollIntoView({behavior:'smooth',block:'start'});
     try {
         const job = await cacheRequest('/' + encodeURIComponent(id) + '/segments');
-        if (window.cachedEditorId !== id) return;
-        if (!job.can_reprocess || !job.segments?.length) throw new Error('Aguarde a transcrição ou o término desta execução.');
+        if (generation !== correctionLoadGeneration || window.cachedEditorId !== id) return;
+        if (!job.can_reprocess) throw new Error('Aguarde o término desta execução.');
+        if (!job.segments?.length) throw new Error('Este projeto não possui uma transcrição para revisar.');
         await loadCorrectionPanel(id, job);
-        save.disabled = false; document.getElementById('btnContinueProcess').disabled = false;
+        if (window.cachedEditorId !== id || !save.isConnected) return;
         feedback.textContent = `Revisando: ${job.title}. As outras execuções continuam independentes.`;
     } catch (error) {
-        if (window.cachedEditorId === id) {
+        if (window.cachedEditorId === id && save.isConnected) {
             closeCachedEditor(); queueCreationExpanded = false;
             renderProcessingQueue(latestQueueJobs, latestQueueState);
+            if (latestServerStatus) await renderServerStatus(latestServerStatus);
         }
         throw error;
     }
 }
 async function saveCachedEditor(reprocess = false) {
-    const feedback = document.getElementById('correctionValidationMessage');
-    const invalid = currentSegments.findIndex((segment, index) => !segment.text?.trim() || !Number.isFinite(segment.start) ||
-        !Number.isFinite(segment.end) || segment.start < 0 || segment.end <= segment.start || (index && segment.start < currentSegments[index - 1].start));
-    if (!currentSegments.length || invalid >= 0) { feedback.dataset.kind = 'error'; feedback.textContent = `Confira o texto e os tempos${invalid >= 0 ? ' da linha ' + (invalid + 1) : ''}.`; return; }
+    if (!validateCorrection()) return;
     const id = window.cachedEditorId;
+    const generation = correctionLoadGeneration;
+    const path = '/' + encodeURIComponent(id);
+    setCorrectionBusy(true);
+    correctionPlayer.pause();
     try {
-        document.getElementById('btnContinueProcess').disabled = true;
-        const result = await cacheRequest('/' + encodeURIComponent(id) + '/segments', {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({segments:currentSegments})});
-        currentSegments = result.segments; feedback.dataset.kind = 'success'; feedback.textContent = 'Alterações salvas nesta execução.';
+        const result = await cacheRequest(path + '/segments', {
+            method: 'PATCH', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({segments: currentSegments})
+        });
+        if (generation !== correctionLoadGeneration) return;
+        setCorrectionSegments(result.segments);
+        correctionFeedback.dataset.kind = 'success';
+        correctionFeedback.textContent = 'Alterações salvas nesta execução.';
         if (reprocess) {
-            const queued = await cacheRequest('/' + encodeURIComponent(id) + '/reprocess', {method:'POST'});
+            const queued = await cacheRequest(path + '/reprocess', {method: 'POST'});
+            if (generation !== correctionLoadGeneration) return;
             if (queued.status !== 'queued' || !queued.job_id) throw new Error('O servidor não confirmou a inclusão.');
-            closeCachedEditor(); queueCreationExpanded = false; await fetchProcessingQueue(); await fetchStatus(); startPolling(false);
+            closeCachedEditor();
+            queueCreationExpanded = false;
+            await fetchProcessingQueue();
+            await fetchStatus();
+            startPolling(false);
         }
-    } catch (error) { feedback.dataset.kind = 'error'; feedback.textContent = error.message; }
-    finally { document.getElementById('btnContinueProcess').disabled = false; }
+    } catch (error) {
+        if (generation !== correctionLoadGeneration) return;
+        correctionFeedback.dataset.kind = 'error';
+        correctionFeedback.textContent = error.message;
+    } finally {
+        if (generation === correctionLoadGeneration) setCorrectionBusy(false);
+    }
 }
 async function openCacheSettings(id, quick = false) {
     const job = await cacheRequest('/' + encodeURIComponent(id) + '?include_segments=false');

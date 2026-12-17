@@ -1,3 +1,10 @@
+## 12.8.4 — Edição de legendas e fila
+
+- Insira linhas antes ou depois de um verso, ou no ponto atual da reprodução. O editor acompanha a barra de tempo do vídeo ou do áudio.
+- Busque versos mesmo sem acentos. A lista carrega os campos próximos da tela e preserva as alterações ao rolar. As linhas que mudam de posição conservam os tempos originais das palavras.
+- Recolha a fila, o resultado da criação e os Resultados da Biblioteca. Cada perfil guarda suas escolhas neste navegador.
+- Remova um item da fila, inclusive um concluído, mantendo os vídeos da Biblioteca. Em processamento, a remoção ocorre ao terminar. Use Legendas em Resultados para revisar projetos preservados.
+
 ## 12.8.3 — Interface e movimento
 
 - Ajusta o enquadramento do microfone, anima o ícone de legendas no modo ativo e melhora o contraste dos botões e a busca no celular.

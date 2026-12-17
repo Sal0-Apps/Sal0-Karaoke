@@ -77,6 +77,11 @@ def canonical_review_segments(segments, original_segments):
             continue
         words_list = seg_text.split()
 
+        # Inserts and deletions move rows without changing their acoustic clocks.
+        source_index = getattr(s, "source_index", None)
+        if source_index is None:
+            source_index = segment_index
+        original = original_segments[source_index] if 0 <= source_index < len(original_segments) else {}
         orig_words = []
         if s.words:
             orig_words = [{"word": w.word, "start": w.start, "end": w.end} for w in s.words]
@@ -84,7 +89,6 @@ def canonical_review_segments(segments, original_segments):
         if len(orig_words) == len(words_list):
             orig_dur = s.words[-1].end - s.words[0].start if len(s.words) > 0 else 0
             new_dur = s.end - s.start
-            original = original_segments[segment_index] if segment_index < len(original_segments) else {}
             clocks_changed = (s.start != original.get("start") or s.end != original.get("end"))
             if clocks_changed and orig_dur > 0 and new_dur > 0:
                 scale = new_dur / orig_dur
@@ -114,8 +118,7 @@ def canonical_review_segments(segments, original_segments):
                     "end": w_end
                 })
 
-        original = original_segments[segment_index] if segment_index < len(original_segments) else {}
-        original_words = original.get('words', [])
+        original_words = original.get('words') or []
         for index, word in enumerate(words):
             if index < len(original_words):
                 prior = original_words[index]

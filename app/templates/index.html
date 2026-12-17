@@ -899,8 +899,7 @@
         }
         .flow-feedback[data-kind="error"] { border-color: #ef4444; }
         .flow-feedback:empty { display: none; }
-        .correction-head { flex-wrap: wrap; gap: .8rem; }
-        .correction-segment [aria-invalid="true"] { border-color: #ef4444; }
+
         @media (max-width: 640px) {
             .user-chip {
                 max-width: none;
@@ -1164,22 +1163,131 @@
             text-align: center;
             font-variant-numeric: tabular-nums;
         }
-        .correction-segment {
+        .correction-head, .correction-tools, .line-actions {
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+        }
+        #correctionCard [hidden] { display: none !important; }
+        .correction-head { flex-wrap: wrap; margin-bottom: .85rem; }
+        .correction-head h3 { margin-right: auto; }
+        #btnContinueProcess, #cachedEditorSave { width: auto; font-size: .82rem; padding: .65rem .85rem; }
+        .correction-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+            gap: 1rem;
+            margin: .85rem 0 1rem;
+        }
+        .correction-preview, .correction-edit {
             display: flex;
             flex-direction: column;
-            gap: 0.4rem;
-            padding: 0.75rem;
+            gap: .55rem;
+            min-width: 0;
+        }
+        #previewVideoMock {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            aspect-ratio: 16/9;
+            background: #050911;
             border: 1px solid var(--glass-border);
-            border-radius: 8px;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        #previewVideoMock :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+        #previewVideoMock :is(img, video:not([controls])) { object-fit: cover; pointer-events: none; }
+        #previewSubtitleText {
+            position: relative;
+            margin: 0 .7rem 1rem;
+            max-height: 60%;
+            overflow: hidden;
+            text-align: center;
+            text-shadow: 0 1px 3px #000, 0 0 6px #000, 0 0 12px #000;
+            color: white;
+            font-size: clamp(.85rem, 2vw, 1.15rem);
+            font-weight: 700;
+            line-height: 1.25;
+            overflow-wrap: anywhere;
+            white-space: pre-line;
+            pointer-events: none;
+        }
+        #previewBgVideo[controls] + #previewSubtitleText { margin-bottom: 56px; max-height: 50%; }
+        #correctionAudio { width: 100%; height: 44px; }
+        #correctionAudioHint:empty { display: none; }
+        .correction-tools { flex-wrap: wrap; justify-content: space-between; }
+        .correction-tools label {
+            display: inline-flex; align-items: center; gap: .38rem;
+            font-size: .78rem; color: var(--text-main); cursor: pointer; min-height: 36px;
+        }
+        #followCorrection { width: 16px; height: 16px; accent-color: var(--accent); }
+        #btnAddSegment { padding: .5rem .65rem; font-size: .8rem; }
+        .correction-search { display: flex; align-items: center; gap: .4rem; }
+        #correctionSearch { flex: 1; min-width: 0; padding: .6rem .7rem; font-size: .85rem; }
+        .correction-search button { min-width: 38px; height: 38px; padding: 0; }
+        #correctionSearchStatus:empty { display: none; }
+        #correctionList {
+            position: relative;
+            height: clamp(295px, 47vh, 445px);
+            overflow-y: auto;
+            overflow-anchor: none;
+            scrollbar-width: thin;
+            scrollbar-color: var(--glass-border-light) transparent;
+            border-radius: 10px;
+        }
+        #correctionRows { position: relative; margin: 0 4px; }
+        #correctionEmpty { margin: 1rem; text-align: center; }
+        .correction-segment {
+            position: absolute;
+            inset-inline: 0;
+            display: grid;
+            grid-template-rows: 34px auto minmax(0, 1fr);
+            gap: 6px;
+            padding: 9px;
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
             background: var(--input-bg);
             cursor: pointer;
-            transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
         }
-        .correction-segment:hover { border-color: var(--glass-border-light); }
+        .line-actions { gap: 5px; }
+        .line-actions strong { color: var(--accent); margin-right: auto; font-size: .78rem; }
+        .line-times {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr);
+            align-items: end;
+            gap: 4px;
+        }
+        .line-times label { font-size: .72rem; color: var(--text-muted); min-width: 0; }
+        .correction-segment .btn-secondary {
+            padding: 0 6px; min-height: 34px;
+            font-size: .73rem; line-height: 1; white-space: nowrap;
+            display: inline-flex; justify-content: center; align-items: center;
+        }
+        .correction-segment [data-line="delete"] { min-width: 34px; }
+        #correctionList input {
+            font-size: .8rem; text-align: center; font-variant-numeric: tabular-nums;
+            padding: 0 2px; height: 34px; margin-top: 2px; min-width: 0;
+        }
+        #correctionList textarea {
+            padding: 7px 9px; height: 100%; min-height: 0; resize: none;
+            font-size: .94rem; line-height: 1.35; overflow-wrap: anywhere;
+        }
+        #correctionList .input-text { transition: border-color .15s; }
+        #correctionList [aria-invalid="true"] { border-color: #ef4444; }
         .correction-segment.active {
             border-color: var(--accent);
-            background: rgba(139, 92, 246, 0.1);
-            box-shadow: 0 0 0 2px var(--accent-glow);
+            background: color-mix(in srgb, var(--accent) 9%, var(--input-bg));
+            box-shadow: inset 3px 0 var(--accent);
+        }
+        @media (max-width: 480px) {
+            #correctionCard { padding: .75rem; }
+            .correction-head { gap: .5rem; }
+            .correction-head h3 { flex-basis: 100%; }
+            #btnContinueProcess, #cachedEditorSave { flex: 1 1 125px; min-height: 44px; padding: .45rem; }
+            #correctionList { height: clamp(270px, 45svh, 395px); }
+            .correction-grid { gap: .6rem; }
+            .correction-tools label { font-size: .73rem; }
+            .correction-segment .btn-secondary { padding: 0 4px; }
         }
         .media-preview {
             width: 100%;
@@ -1355,6 +1463,27 @@
         .upload-area > *, .quick-file-choice > *, [id$="FileName"], [id$="TextName"] {
             min-width: 0; max-width: 100%; white-space: normal !important; overflow-wrap: anywhere;
         }
+        .foldable > summary {
+            cursor: pointer;
+            list-style: none;
+            min-height: 40px;
+            align-items: center;
+        }
+        .foldable > summary::-webkit-details-marker { display: none; }
+        .foldable > summary::after {
+            content: "";
+            width: 8px;
+            height: 8px;
+            flex: none;
+            border: solid var(--accent);
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
+            margin: 0 6px 4px auto;
+        }
+        .foldable[open] > summary::after { transform: rotate(225deg); margin-block: 4px 0; }
+        .foldable:not([open]) > summary { margin-bottom: 0; border-bottom: 0; padding-bottom: 0; }
+        #queueCard > summary .card-title { flex: 1 1 120px; }
+        #queueCountBadge { white-space: nowrap; }
         .library-section { margin: 0; min-width: 0; }
         .library-section > summary { cursor: pointer; padding: 0.3rem; }
         .library-section-content { display: flex; flex-direction: column; gap: 0.8rem; margin-top: 1rem; }
@@ -1559,7 +1688,7 @@
             font-size: .72rem; line-height: 1.2; white-space: nowrap;
         }
         [data-theme="light"] .queue-item .queue-status { color: var(--pink-accent); }
-        .queue-revision-btn svg { width: 14px; height: 14px; flex: 0 0 14px; }
+        .queue-revision-btn svg, .queue-remove svg { width: 14px; height: 14px; flex: 0 0 14px; }
         .queue-revision-btn:disabled { opacity: .4; cursor: not-allowed; }
         .queue-item[data-status="done"] { border-color: rgba(34, 197, 94, .3); }
         .queue-item .queue-meta { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
@@ -1651,7 +1780,7 @@
         .sal0-icon + .sal0-icon { margin-left: .25em; }
         .quick-choice-icon, .creator-mode-icon, .process-summary-item > span:first-child, .youtube-identification > span:first-child { filter: none; text-shadow: none; }
         button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-        .correction-segment { content-visibility: auto; contain-intrinsic-size: auto 150px; }
+        [data-theme="light"] #correctionList [data-line="delete"] { color: #a52538; }
         @media (prefers-reduced-motion: reduce) {
             html:not([data-sal0-motion-override=on]) *, html:not([data-sal0-motion-override=on]) *::before, html:not([data-sal0-motion-override=on]) *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
         }
@@ -2646,12 +2775,12 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
 </form>
 
             {% include "queue_cache_panel.html" %}
-            <div class="card" id="queueCard" style="display: none;">
-                <div class="card-header">
+            <details class="card foldable" id="queueCard" style="display: none;" open>
+                <summary class="card-header">
                     <span class="card-title"><span class="line-glyph"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-queue"></use></svg></span> Fila de processamento</span>
                     <span id="queueCountBadge" class="queue-status">0 aguardando</span>
-                </div>
-                <p class="compact-note" style="margin-bottom: 0.8rem;">Em processamento e pendentes aparecem primeiro; os encerrados ficam abaixo para editar e refazer. A próxima fila substitui esta lista. Você também pode apagar o cache ao terminar.</p>
+                </summary>
+                <p class="compact-note">Remover tira o item da fila. Os vídeos salvos continuam na Biblioteca.</p>
                 <div class="queue-maintenance-control">
                     <span class="compact-note queue-pause-status">A fila está ativa.</span>
                     <button type="button" class="btn-secondary btn-queue-pause"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-pause"></use></svg> Pausar ao concluir etapa</button>
@@ -2665,7 +2794,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                 </div>
                 <div id="processingQueueList" class="queue-list"><span class="compact-note">A fila está vazia.</span></div>
                 <p id="queueFeedback" class="compact-note" role="status"></p>
-            </div>
+            </details>
 
             <!-- CARD DE PROGRESSO DE PRODUÇÃO -->
             <div class="card" id="processCard" style="display: none;">
@@ -2701,50 +2830,65 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
 
             <!-- CARD DE REVISÃO E EDIÇÃO DE LEGENDAS (PAUSA INTERMEDIÁRIA) -->
             <!-- CARD DE REVISÃO E EDIÇÃO DE LEGENDAS (V2.2.4 FULL COMPATIBILIDADE) -->
-        <div id="correctionCard" style="display: none; background: var(--bg-card); border: 1px solid var(--glass-border); padding: 1.5rem; border-radius: 14px; margin-top: 1.5rem; box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37); backdrop-filter: blur(8px);">
-            <div class="correction-head" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
-                <div style="display: flex; align-items: center; gap: 0.5rem;">
-                    <span style="font-size: 1.3rem;"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-edit"></use></svg></span>
-                    <h3 style="margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--text-main);">Revisar legendas</h3>
-                </div>
-                <button type="button" id="btnContinueProcess" class="btn-primary" style="width: auto; padding: 0.5rem 1.2rem; font-size: 0.85rem;"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-render"></use></svg> Salvar e renderizar</button>
+        <div id="correctionCard" class="card" style="display: none;">
+            <div class="correction-head">
+                <h3 class="card-title"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#sal0-edit"></use></svg> Revisar legendas</h3>
+                <button type="button" id="btnContinueProcess" class="btn-primary"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#sal0-render"></use></svg> Salvar e renderizar</button>
             </div>
-
             <p id="correctionValidationMessage" class="flow-feedback" role="alert"></p>
-            <p class="compact-note">Confira o texto e os tempos. Para remover uma linha, use a lixeira. A prévia mostra o texto; a animação final é aplicada ao renderizar.</p>
-            <audio id="correctionAudio" controls preload="metadata" aria-label="Áudio original para revisar as legendas" style="width:100%; margin:.5rem 0;"></audio>
-            <p id="correctionAudioHint" class="compact-note">Ouça o áudio original. Ao trocar de linha, o player vai para o início do verso.</p>
-            <!-- Grid de Duas Colunas: Live Preview e Lista de Estrofes -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 1.5rem; margin-bottom: 1.5rem;">
-
-                <!-- Coluna A: Mockup Live Preview -->
-                <div style="display: flex; flex-direction: column; gap: 0.8rem;">
-                    <span style="font-size: 0.82rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-preview"></use></svg> Prévia do texto e do fundo</span>
-
-                    <!-- Container Mockup 16:9 -->
-                    <div id="previewVideoMock" style="position: relative; width: 100%; aspect-ratio: 16/9; background: #000; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 1.5rem; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
-                        <img id="previewBgImage" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; display: none;">
-                        <video id="previewBgVideo" autoplay loop muted playsinline style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; display: none;"></video>
-                        <div id="previewSubtitleText" style="color: #fff; position: relative; z-index: 2; text-align: center; line-height: 1.2; text-shadow: 2px 2px 0px #000, -2px -2px 0px #000, 2px -2px 0px #000, -2px 2px 0px #000; font-weight: 700; width: 95%; overflow: hidden; text-overflow: ellipsis; white-space: normal; word-wrap: break-word;">
-                            Selecione ou edite uma linha...
-                        </div>
+            <div class="correction-grid" id="correctionWorkspace">
+                <div class="correction-preview">
+                    <div id="previewVideoMock">
+                        <img id="previewBgImage" alt="" hidden>
+                        <video id="previewBgVideo" playsinline preload="metadata" aria-label="Vídeo da revisão" hidden></video>
+                        <div id="previewSubtitleText"></div>
                     </div>
+                    <audio id="correctionAudio" controls preload="metadata" aria-label="Áudio original para revisar as legendas" hidden></audio>
+                    <p id="correctionAudioHint" class="compact-note"></p>
                     <div class="correction-preview-toolbar">
-                        <button type="button" id="btnPreviousSegment" class="btn-secondary" aria-label="Legenda anterior"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-left"></use></svg> Anterior</button>
-                        <span id="correctionPreviewMeta" class="correction-preview-meta">Selecione uma legenda</span>
-                        <button type="button" id="btnNextSegment" class="btn-secondary" aria-label="Próxima legenda">Próxima <svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-right"></use></svg></button>
+                        <button type="button" id="btnPreviousSegment" class="btn-secondary" aria-label="Legenda anterior"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#sal0-left"></use></svg> Anterior</button>
+                        <span id="correctionPreviewMeta" class="correction-preview-meta"></span>
+                        <button type="button" id="btnNextSegment" class="btn-secondary" aria-label="Próxima legenda">Próxima <svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#sal0-right"></use></svg></button>
                     </div>
                 </div>
-
-                <!-- Coluna B: Lista de Estrofes com Edição de Tempos e Texto -->
-                <div style="display: flex; flex-direction: column; gap: 0.8rem;">
-                    <span style="font-size: 0.82rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-lyrics"></use></svg> Texto e tempos dos versos</span>
-
-                    <div id="correctionList" style="display: flex; flex-direction: column; gap: 0.8rem; max-height: 400px; overflow-y: auto; padding-right: 0.5rem;">
-                        <!-- Preenchido dinamicamente via renderSegments() -->
+                <div class="correction-edit">
+                    <div class="correction-tools">
+                        <button type="button" class="btn-secondary" id="btnAddSegment" aria-label="Adicionar linha no tempo atual">
+                            <svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#sal0-add"></use></svg> Linha aqui
+                        </button>
+                        <label><input type="checkbox" id="followCorrection" checked> Seguir reprodução</label>
+                    </div>
+                    <div class="correction-search" role="search" aria-label="Buscar nas legendas">
+                        <input id="correctionSearch" class="input-text" type="search" placeholder="Buscar na legenda" aria-label="Buscar na legenda" autocomplete="off" enterkeyhint="search">
+                        <button type="button" id="btnFindPreviousLine" class="btn-secondary" aria-label="Ocorrência anterior" title="Ocorrência anterior"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#sal0-up"></use></svg></button>
+                        <button type="button" id="btnFindNextLine" class="btn-secondary" aria-label="Próxima ocorrência" title="Próxima ocorrência"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#sal0-down"></use></svg></button>
+                    </div>
+                    <span id="correctionSearchStatus" class="compact-note" role="status"></span>
+                    <div id="correctionList" role="region" aria-label="Linhas da legenda" tabindex="0">
+                        <p id="correctionEmpty" class="compact-note" hidden>Use “Linha aqui” para criar a primeira legenda.</p>
+                        <div id="correctionRows" role="list"></div>
                     </div>
                 </div>
             </div>
+            <template id="correctionRowTemplate">
+                <div class="correction-segment" role="listitem">
+                    <div class="line-actions">
+                        <strong></strong>
+                        <button type="button" class="btn-secondary" data-line="before">+ Antes</button>
+                        <button type="button" class="btn-secondary" data-line="after">+ Depois</button>
+                        <button type="button" class="btn-secondary" data-line="delete" title="Excluir Linha">
+                            <svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#sal0-trash"></use></svg>
+                        </button>
+                    </div>
+                    <div class="line-times">
+                        <label>Início<input class="input-text" data-field="start" type="text" autocomplete="off" spellcheck="false"></label>
+                        <button type="button" class="btn-secondary" data-line="earlier" title="Antecipar início em meio segundo">−0,5s</button>
+                        <button type="button" class="btn-secondary" data-line="later" title="Adiar início em meio segundo">+0,5s</button>
+                        <label>Fim<input class="input-text" data-field="end" type="text" autocomplete="off" spellcheck="false"></label>
+                    </div>
+                    <textarea rows="2" class="input-text" data-field="text" placeholder="Texto da legenda"></textarea>
+                </div>
+            </template>
 
             <div class="process-actions" style="border-top:1px solid var(--glass-border);padding-top:1rem;">
                 <button type="button" class="btn-add-queue btn-primary" aria-expanded="false" aria-controls="creatorModeSwitch"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-add"></use></svg> Adicionar à fila</button>
@@ -2754,9 +2898,10 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
         </div>
 
             <!-- CARD DE DOWNLOAD DO VÍDEO CONCLUÍDO -->
-            <div class="card" id="downloadBox" style="display: none; text-align: center; border-color: rgba(16, 185, 129, 0.4);">
-                <div style="font-size: 2.5rem; margin-bottom: 0.5rem;"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-celebrate"></use></svg></div>
-                <h3 id="downloadResultTitle" style="font-size: 1.08rem; color: var(--text-main); margin-bottom: 0.25rem;">Vídeo pronto!</h3>
+            <details class="card foldable" id="downloadBox" style="display: none; text-align: center; border-color: rgba(16, 185, 129, 0.4);" open>
+                <summary class="card-header">
+                    <span class="card-title"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#sal0-celebrate"></use></svg><span id="downloadResultTitle">Vídeo pronto!</span></span>
+                </summary>
                 <p id="downloadResultDescription" style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.6rem;">Assista aqui ou abra sua cópia permanente na Biblioteca.</p>
                 <p id="resultTimingSummary" style="display: none; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.6rem;"></p>
                 <video id="resultVideoPreview" class="media-preview" controls preload="metadata"></video>
@@ -2768,7 +2913,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                     <button type="button" id="btnDownloadTranslatedSubtitles" class="btn-primary" style="display:none; width:auto;"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-captions"></use></svg> Baixar SRT traduzido</button>
                     <button type="button" id="btnOpenResultLibrary" class="btn-secondary"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-library"></use></svg> Abrir Biblioteca</button>
                 </div>
-            </div>
+            </details>
         </div>
 
         <!-- ============================================================= -->
@@ -3208,7 +3353,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
 <!-- ABA 3: BIBLIOTECA & HISTÓRICO -->
         <!-- ============================================================= -->
         <div id="libraryTabContent" style="display: none; flex-direction: column; gap: 1.5rem;">
-            <details class="card library-section" id="libraryResults" open>
+            <details class="card library-section foldable" id="libraryResults" open>
                 <summary class="card-title"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-karaoke"></use></svg> Resultados</summary>
                 <div id="libHistoryList" class="library-section-content"></div>
             </details>
@@ -3342,7 +3487,8 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                 <ol>
                     <li>Toque em <strong>Adicionar novo processo</strong> para abrir os três modos e preparar o próximo trabalho com suas próprias opções.</li>
                     <li>Use arquivos, links ou Biblioteca. Vários arquivos usam os ajustes do envio; cada guia pertence somente à mídia indicada no editor. Salvar ou limpar não altera os itens já na fila. Você também pode baixar fundos enquanto outro item processa.</li>
-                    <li>O administrador usa <strong>↑ / ↓</strong> para ordenar qualquer item aguardando. Cada perfil pode usar <strong>Remover</strong> nos próprios itens.</li>
+                    <li>Use <strong>Remover</strong> para tirar um item pendente ou encerrado da fila. <strong>Remover ao terminar</strong> deixa a execução em andamento concluir. Os resultados salvos continuam na Biblioteca.</li>
+                    <li>O administrador usa <strong>↑ / ↓</strong> para ordenar os itens em espera. Toque nos títulos da fila e dos resultados para recolher ou abrir cada painel. O navegador guarda essa escolha por perfil.</li>
                     <li><strong>Cancelar Processamento</strong> encerra o atual. O próximo elegível começa quando a fila está ativa.</li>
                 </ol>
                 <p>Qualquer perfil pode adicionar tarefas enquanto outro processa. O limite é de 25 trabalhos ativos por perfil. Só o administrador altera a ordem. Cada usuário vê seus itens e recebe apenas suas notificações e resultados; o administrador acompanha todos. A fila não é histórico.</p>
@@ -3361,7 +3507,10 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                 <summary>6. Revisar, visualizar e baixar</summary>
                 <ol>
                     <li>Ative a revisão antes de enviar o processo.</li>
-                    <li>Quando o editor aparecer, selecione os trechos e confira o texto, o início e o fim. Use os controles de reprodução para comparar com a mídia.</li>
+                    <li>Arraste a barra de reprodução para localizar o verso. Toque em uma linha para ouvir o trecho. Ao rolar a lista manualmente, marque <strong>Seguir reprodução</strong> para voltar ao trecho em execução.</li>
+                    <li>Digite parte da letra em <strong>Buscar na legenda</strong>. As setas percorrem as ocorrências, inclusive em refrões repetidos.</li>
+                    <li>Em <strong>Biblioteca → Resultados</strong>, o botão <strong>Legendas</strong> abre a revisão de um projeto preservado, mesmo depois de removê-lo da fila.</li>
+                    <li>Use <strong>Linha aqui</strong> para inserir uma legenda no tempo atual ou <strong>Antes</strong> e <strong>Depois</strong> para inserir junto de outra linha. Confira o texto e os horários antes de salvar.</li>
                     <li>Salve e continue, ou use <strong>Continuar sem editar</strong>. No modo SRT, a revisão é do original, antes da tradução opcional.</li>
                     <li>Na <strong>Biblioteca</strong>, use <strong>Ver</strong>, <strong>Baixar</strong>, <strong>Renomear</strong> e <strong>Excluir</strong> conforme a seção. <strong>Usar</strong> reutiliza originais ou fundos.</li>
                     <li>Para apagar vários, toque em <strong>Selecionar</strong> na categoria, marque arquivos ou use <strong>Selecionar todos</strong> e confirme <strong>Excluir selecionados</strong>. A exclusão é permanente. <strong>Concluir seleção</strong> fecha a seleção sem apagar.</li>
@@ -3411,7 +3560,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                 </ol>
                 <p>A API tem cota gratuita e pode limitar projetos sem auditoria a vídeos privados. Guarde a autorização como uma senha. Backing vocals e vídeo do modo SRT mostram porcentagem da etapa e avisam o avanço no Telegram; o LibreTranslate informa apenas início e término.</p>
             </details>
-            <p class="compact-note">Versão do servidor: 12.8.3. A transcrição é local; fontes, modelos e integrações podem acessar serviços externos. Use conteúdo autorizado.</p>
+            <p class="compact-note">Versão do servidor: 12.8.4. A transcrição é local; fontes, modelos e integrações podem acessar serviços externos. Use conteúdo autorizado.</p>
             <p class="compact-note">Use o servidor pela rede local ou VPN. A busca/importação do YouTube não concede direitos sobre a mídia. OAuth autoriza o acesso ao canal, não o uso de músicas. Confira as permissões do conteúdo e os termos do YouTube antes de importar ou publicar. Não listado permite acesso a quem tiver o link; resultados SRT nunca vão ao YouTube.</p>
             <p class="compact-note"><a href="https://www.youtube.com/static?template=terms" target="_blank" rel="noopener noreferrer">Termos do YouTube</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Privacidade do Google</a> · <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">Revogar acesso ao canal</a></p>
         </div>
@@ -3516,6 +3665,23 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
             })[char]);
         }
 
+
+        function restorePanelPreferences() {
+            for (const panel of document.querySelectorAll('details.foldable')) {
+                const key = 'sal0.karaoke.panel.' + currentUser.username + '.' + panel.id;
+                try {
+                    panel.open = localStorage.getItem(key) !== 'closed';
+                } catch { /* The control still works with private storage disabled. */ }
+                panel.ontoggle = () => {
+                    if (!panel.open && panel.id === 'downloadBox') {
+                        document.getElementById('resultVideoPreview').pause();
+                    }
+                    try {
+                        localStorage.setItem(key, panel.open ? 'open' : 'closed');
+                    } catch { /* Keep this session's selection. */ }
+                };
+            }
+        }
 
         function initSettingsPanels() {
             for (const panel of document.querySelectorAll('.settings-grid > .settings-panel')) {
@@ -3645,7 +3811,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                 const panel = document.getElementById(id);
                 if (panel) panel.style.display = 'none';
             }
-            document.getElementById('correctionAudio')?.pause();
+            correctionPlayer.pause();
             document.getElementById('resultVideoPreview')?.pause();
             setActiveProcessLayout(false);
         }
@@ -4344,6 +4510,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                     if (setupModal) setupModal.style.display = 'none';
                     if (loginModal) loginModal.style.display = 'none';
                     currentUser = data;
+                    restorePanelPreferences();
                     applyRoleUI();
                     return true;
                 }
@@ -4363,6 +4530,10 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
         const libraryTabContent = document.getElementById('libraryTabContent');
 
         function switchTab(tab) {
+            if (tab !== 'create') {
+                correctionPlayer.pause();
+                document.getElementById('resultVideoPreview').pause();
+            }
             for (const [name, button] of [['create', tabBtnCreate], ['settings', tabBtnSettings], ['library', tabBtnLibrary]]) {
                 button?.setAttribute('aria-selected', String(name === tab));
                 if (button) button.tabIndex = name === tab ? 0 : -1;
@@ -4714,6 +4885,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
 
         function queueStatusLabel(job) {
             if (job.cancel_requested && job.status === 'processing') return 'Cancelando…';
+            if (job.dismiss_after_finish && job.status === 'processing') return 'Processando · sairá da fila ao terminar';
             if (job.status === 'queued') return `Aguardando · posição ${job.position || '—'}`;
             if (job.status === 'processing') return 'Processando agora';
             return ({done:'Concluído', error:'Interrompido', cancelled:'Cancelado', removed:'Removido da execução', replaced:'Versão anterior'})[job.status] || job.status || 'Desconhecido';
@@ -4748,8 +4920,10 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                 setUiText(button, processingQueuePaused ? '[[sal0:play]] Retomar do checkpoint' : '[[sal0:pause]] Pausar ao concluir etapa');
                 button.onclick = toggleProcessingQueuePause;
             });
-            card.style.display = !queueCreationExpanded && !clientPreparationInProgress && (jobs.length > 0 || (adminCanControl && processingQueuePaused)) ? '' : 'none';
-            badge.textContent = activeJobs.length || processingQueuePaused ? (processingQueuePaused ? `${queuedCount} pausados` : `${queuedCount} aguardando`) : `${jobs.length} itens`;
+            card.style.display = !window.cacheEditorActive && !queueCreationExpanded && !clientPreparationInProgress && (jobs.length > 0 || (adminCanControl && processingQueuePaused)) ? '' : 'none';
+            badge.textContent = processingQueuePaused ? `${queuedCount} pausados`
+                : queuedCount ? `${queuedCount} aguardando`
+                : activeJobs.length ? 'Processando' : jobs.length === 1 ? '1 item' : `${jobs.length} itens`;
             if (latestServerStatus && ['idle', 'done', 'error'].includes(latestServerStatus.status) && !queueCreationExpanded && !clientPreparationInProgress) {
                 void renderServerStatus(latestServerStatus);
             }
@@ -4770,9 +4944,12 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                             <button type="button" class="btn-secondary queue-move-btn" title="Mover para cima" aria-label="Mover ${escapeHtml(job.title || 'item')} para cima" ${queuedOrder.get(job.id) === 0 ? 'disabled' : ''} onclick="moveQueuedJob('${encodeURIComponent(job.id)}', 'up')"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-up"></use></svg></button>
                             <button type="button" class="btn-secondary queue-move-btn" title="Mover para baixo" aria-label="Mover ${escapeHtml(job.title || 'item')} para baixo" ${queuedOrder.get(job.id) === queuedJobs.length - 1 ? 'disabled' : ''} onclick="moveQueuedJob('${encodeURIComponent(job.id)}', 'down')"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-down"></use></svg></button>
                         ` : ''}
-                        ${job.status === 'queued' ? `
-                            <button type="button" class="btn-secondary" onclick="removeQueuedJob('${encodeURIComponent(job.id)}')">Remover</button>
-                        ` : ''}
+                        <button type="button" class="btn-secondary queue-remove" data-queue-action="remove"
+                            ${job.status === 'processing' && job.dismiss_after_finish ? 'disabled' : ''}
+                            onclick="removeQueuedJob(this)">
+                            <svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#sal0-trash"></use></svg>
+                            ${job.status !== 'processing' ? 'Remover' : job.dismiss_after_finish ? 'Remoção agendada' : 'Remover ao terminar'}
+                        </button>
                     </div>
                 </div>
             `).join('');
@@ -4818,14 +4995,24 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
             }
         }
 
-        async function removeQueuedJob(jobId) {
-            const response = await authFetch(`/api/queue/${jobId}`, { method: 'DELETE' });
-            const data = await response.json().catch(() => ({}));
-            if (!response.ok) {
-                alert(data.detail || 'Não foi possível remover o item da fila.');
-                return;
+        async function removeQueuedJob(button) {
+            const item = button.closest('.queue-item');
+            const afterFinish = item.dataset.status === 'processing';
+            if (item.dataset.status === 'queued' && !confirm(`Remover “${item.querySelector('.queue-title').textContent}” da fila? Este item deixará de ser processado.`)) return;
+            const url = '/api/queue/' + encodeURIComponent(item.dataset.cacheId) + (afterFinish ? '?after_finish=true' : '');
+            const feedback = document.getElementById('queueFeedback');
+            feedback.textContent = '';
+            button.disabled = true;
+            try {
+                const response = await timedAuthFetch(url, {method: 'DELETE'});
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.detail || 'Não foi possível remover o item da fila.');
+            } catch (error) {
+                feedback.textContent = error.message;
+            } finally {
+                await fetchProcessingQueue();
+                if (button.isConnected) button.disabled = false;
             }
-            await fetchProcessingQueue();
         }
 
         async function moveQueuedJob(jobId, direction) {
@@ -5311,13 +5498,18 @@ function telegramPreferences(){
             return state;
         }
 
-        async function editResultProject(filename, owner) {
+        async function editResultProject(filename, owner, subtitles = false) {
+            if (subtitles && (isShowingCorrection || window.cacheEditorActive || queueCreationExpanded || clientPreparationInProgress)) {
+                alert('Conclua ou feche a edição atual em Criar antes de abrir outra legenda.');
+                return;
+            }
             try {
                 const response = await authFetch(`/api/library/history/${encodeURIComponent(filename)}/project?owner=${encodeURIComponent(owner || '')}`);
                 const data = await response.json().catch(() => ({}));
                 if (!response.ok) throw new Error(data.detail || 'Não foi possível abrir o projeto deste resultado.');
                 document.getElementById('tabBtnCreate').click();
-                await openCacheSettings(data.job_id, false);
+                if (subtitles) await openCachedEditor(data.job_id);
+                else await openCacheSettings(data.job_id, false);
             } catch (error) { alert(error.message); }
         }
 
@@ -5382,7 +5574,10 @@ function telegramPreferences(){
                     actions.appendChild(makeLibraryButton('[[sal0:play]] Ver', 'btn-secondary', () => openMediaPreview(section, file, owner)));
                 }
                 if (section === 'history') {
-                    if (ext === 'mp4') actions.appendChild(makeLibraryButton('[[sal0:edit]] Editar', 'btn-secondary', () => editResultProject(file, owner)));
+                    if (ext === 'mp4') {
+                        actions.appendChild(makeLibraryButton('[[sal0:edit]] Editar', 'btn-secondary', () => editResultProject(file, owner)));
+                        actions.appendChild(makeLibraryButton('[[sal0:captions]] Legendas', 'btn-secondary', () => editResultProject(file, owner, true)));
+                    }
                     row.classList.add('result-card');
                     const cover = document.createElement('div');
                     cover.className = 'result-cover';
@@ -7362,37 +7557,125 @@ function telegramPreferences(){
 
         let correctionLoadGeneration = 0;
 
+        const correctionAudio = document.getElementById('correctionAudio');
+        const correctionVideo = document.getElementById('previewBgVideo');
+        const correctionImage = document.getElementById('previewBgImage');
+        const correctionList = document.getElementById('correctionList');
+        const correctionRows = document.getElementById('correctionRows');
+        const followCorrection = document.getElementById('followCorrection');
+        const correctionSearch = document.getElementById('correctionSearch');
+        const correctionSearchStatus = document.getElementById('correctionSearchStatus');
+        const correctionFeedback = document.getElementById('correctionValidationMessage');
+        let correctionPlayer = correctionAudio;
+        let correctionSeekTarget = null;
+
+        function closeCorrectionPreview() {
+            correctionLoadGeneration++;
+            isShowingCorrection = false;
+            resetCorrectionPreview();
+            currentSegments = [];
+            visibleCorrectionRows.clear();
+            correctionRows.replaceChildren();
+            correctionRows.style.height = '0';
+            correctionSearch.value = '';
+            correctionSearchStatus.textContent = '';
+        }
+
         function resetCorrectionPreview() {
-            const video = document.getElementById('previewBgVideo');
-            video?.pause();
-            if (video) { video.removeAttribute('src'); video.style.display = 'none'; }
-            const image = document.getElementById('previewBgImage');
-            if (image) { image.removeAttribute('src'); image.style.display = 'none'; }
+            correctionSeekTarget = null;
+            for (const media of [correctionAudio, correctionVideo]) {
+                media.pause();
+                media.onloadedmetadata = media.onerror = null;
+                media.removeAttribute('src');
+                media.hidden = true;
+                media.load();
+            }
+            correctionPlayer = correctionAudio;
+            correctionVideo.controls = false;
+            correctionImage.removeAttribute('src');
+            correctionImage.hidden = true;
             document.getElementById('correctionAudioHint').textContent = '';
         }
 
+        function syncCorrectionBackground() {
+            if (correctionPlayer !== correctionAudio || correctionVideo.hidden || !correctionVideo.duration) return;
+            correctionVideo.playbackRate = correctionAudio.playbackRate;
+            const target = correctionAudio.currentTime % correctionVideo.duration;
+            if (Math.abs(correctionVideo.currentTime - target) > .12) correctionVideo.currentTime = target;
+            if (correctionAudio.paused || correctionAudio.seeking) correctionVideo.pause();
+            else if (correctionVideo.paused) correctionVideo.play().catch(() => {});
+        }
+
         async function loadCorrectionBackground(jobId, generation) {
+            const suffix = jobId ? 'job_id=' + encodeURIComponent(jobId) : '';
+            const auth = '?token=' + encodeURIComponent(authToken) + (suffix ? '&' + suffix : '');
+            const hint = document.getElementById('correctionAudioHint');
+            let cache;
             try {
-                const query = jobId ? '?job_id=' + encodeURIComponent(jobId) : '';
-                const response = await authFetch('/api/cache_info' + query);
-                if (!response.ok) return;
-                const cache = await response.json();
-                if (generation !== correctionLoadGeneration || (jobId && window.cachedEditorId !== jobId) || !cache.has_cache) return;
-                const url = `/api/cache/background?token=${encodeURIComponent(authToken)}${jobId ? '&job_id=' + encodeURIComponent(jobId) : ''}`;
-                const image = document.getElementById('previewBgImage');
-                const video = document.getElementById('previewBgVideo');
-                if (cache.bg_is_video) {
-                    image.style.display = 'none'; video.src = url; video.style.display = 'block';
-                    video.play().catch(() => {});
-                } else {
-                    video.style.display = 'none'; image.src = url; image.style.display = 'block';
+                const response = await timedAuthFetch('/api/cache_info' + (suffix ? '?' + suffix : ''));
+                if (response.ok) cache = await response.json();
+            } catch (error) {
+                console.warn('Prévia de fundo indisponível.', error);
+            }
+            if (generation !== correctionLoadGeneration || (jobId && window.cachedEditorId !== jobId)) return;
+
+            function startPlayer(media, url) {
+                correctionPlayer = media;
+                media.hidden = false;
+                media.onloadedmetadata = () => seekCorrectionStart();
+                media.src = url;
+            }
+
+            function useAudio() {
+                correctionAudio.onerror = () => {
+                    hint.textContent = 'Prévia de áudio indisponível. Você pode editar os tempos manualmente.';
+                };
+                startPlayer(correctionAudio, '/api/cache/audio' + auth);
+            }
+
+            const backgroundUrl = '/api/cache/background' + auth;
+            if (cache?.has_cache && cache.bg_is_video) {
+                const original = cache.bg_is_original;
+                correctionVideo.controls = Boolean(original);
+                correctionVideo.muted = !original;
+                correctionVideo.loop = !original;
+                correctionVideo.onerror = () => {
+                    correctionVideo.hidden = true;
+                    correctionVideo.controls = false;
+                    if (original) useAudio();
+                };
+                if (original) {
+                    startPlayer(correctionVideo, backgroundUrl);
+                    return;
                 }
-            } catch (error) { console.warn('Prévia de fundo indisponível.', error); }
+                correctionVideo.onloadedmetadata = syncCorrectionBackground;
+                correctionVideo.hidden = false;
+                correctionVideo.src = backgroundUrl;
+            } else if (cache?.has_cache) {
+                correctionImage.hidden = false;
+                correctionImage.src = backgroundUrl;
+            }
+            useAudio();
+        }
+
+        function setCorrectionBusy(busy) {
+            document.getElementById('correctionWorkspace').inert = busy;
+            document.getElementById('btnContinueProcess').disabled = busy;
+            const save = document.getElementById('cachedEditorSave');
+            if (save) save.disabled = busy;
+        }
+
+        function setCorrectionSegments(segments) {
+            currentSegments = segments;
+            currentSegments.forEach((segment, index) => segment.source_index = index);
+            renderSegments();
         }
 
         async function loadCorrectionPanel(jobId = "", loadedJob = null) {
             const generation = ++correctionLoadGeneration;
             resetCorrectionPreview();
+            setCorrectionBusy(true);
+            correctionFeedback.textContent = '';
             try {
                 let segmentData = loadedJob;
                 if (!segmentData) {
@@ -7401,33 +7684,29 @@ function telegramPreferences(){
                     segmentData = await response.json();
                 }
                 if (generation !== correctionLoadGeneration || (jobId && window.cachedEditorId !== jobId)) return;
-                currentSegments = jobId ? segmentData.segments : segmentData;
                 selectedSegmentIndex = 0;
-                renderSegments();
-                const audio = document.getElementById('correctionAudio');
-                audio.src = `/api/cache/audio?token=${encodeURIComponent(authToken)}${jobId ? '&job_id=' + encodeURIComponent(jobId) : ''}`;
-                audio.onloadedmetadata = () => {
-                    const start = currentSegments[selectedSegmentIndex]?.start || 0;
-                    audio.currentTime = Math.min(start, audio.duration || start);
-                };
-                audio.onerror = () => {
-                    document.getElementById('correctionAudioHint').textContent = 'Prévia de áudio indisponível. Confira a mídia original.';
-                };
+                correctionSearch.value = '';
+                correctionSearchStatus.textContent = '';
+                correctionList.scrollTop = 0;
+                followCorrection.checked = true;
+                setCorrectionSegments(jobId ? segmentData.segments : segmentData);
                 initCorrectionButtonListeners();
                 const card = document.getElementById('correctionCard');
-                if (card && !queueCreationExpanded && !clientPreparationInProgress) card.style.display = 'block';
+                if (!queueCreationExpanded && !clientPreparationInProgress) card.style.display = 'block';
                 isShowingCorrection = true;
-                // Editing is ready; the optional media preview loads independently.
+                setCorrectionBusy(false);
                 void loadCorrectionBackground(jobId, generation);
             } catch (error) {
+                if (generation !== correctionLoadGeneration) return;
                 if (jobId) throw error;
                 isShowingCorrection = false;
                 lastStatusRenderSignature = '';
-                console.error('Erro ao carregar painel de correção:', error);
+                correctionFeedback.dataset.kind = 'error';
+                correctionFeedback.textContent = error.message;
             }
         }
 
-                // CONVERSÃO DE TEMPO PARA EDICAO DE LEGENDAS EM MM:SS.ms
+        // Tempos da revisão em minutos, segundos e centésimos.
         function formatTimeMMSS(sec) {
             if (!Number.isFinite(sec) || sec < 0) return '';
             const centiseconds = Math.round(sec * 100);
@@ -7445,222 +7724,322 @@ function telegramPreferences(){
             return /^\d+(?:\.\d+)?$/.test(value) ? Number(value) : NaN;
         }
 
-        function selectCorrectionSegment(index, shouldScroll = false) {
-            if (!currentSegments.length) {
-                selectedSegmentIndex = 0;
-                updatePreviewText('');
-                const emptyMeta = document.getElementById('correctionPreviewMeta');
-                if (emptyMeta) emptyMeta.textContent = 'Nenhuma legenda disponível';
-                return;
-            }
+        // Only mount nearby rows. Keep the focused input alive during touch scrolling.
+        const correctionStride = 192;
+        const correctionTemplate = document.getElementById('correctionRowTemplate');
+        const visibleCorrectionRows = new Map();
+        let lastCorrectionScroll = 0;
+        let correctionFrame = 0;
 
-            const previousIndex = selectedSegmentIndex;
+        function createCorrectionRow(index) {
+            const row = correctionTemplate.content.firstElementChild.cloneNode(true);
+            const segment = currentSegments[index];
+            row.dataset.segmentIndex = index;
+            row.setAttribute('aria-posinset', index + 1);
+            row.setAttribute('aria-setsize', currentSegments.length);
+            row.style.top = (index * correctionStride) + 'px';
+            row.style.height = (correctionStride - 10) + 'px';
+            row.classList.toggle('active', index === selectedSegmentIndex);
+            row.querySelector('strong').textContent = 'Linha ' + (index + 1);
+            const labels = {
+                before: 'Adicionar antes da linha ', after: 'Adicionar depois da linha ',
+                delete: 'Excluir linha ', earlier: 'Antecipar início da linha ', later: 'Adiar início da linha '
+            };
+            for (const button of row.querySelectorAll('[data-line]')) {
+                button.setAttribute('aria-label', labels[button.dataset.line] + (index + 1));
+            }
+            for (const input of row.querySelectorAll('[data-field]')) {
+                const field = input.dataset.field;
+                const label = {text: 'Letra', start: 'Início', end: 'Fim'}[field];
+                input.setAttribute('aria-label', label + ' da linha ' + (index + 1));
+                const value = segment[field];
+                input.value = field === 'text' || typeof value === 'string' ? (value ?? '') : formatTimeMMSS(value);
+            }
+            return row;
+        }
+
+        function renderCorrectionWindow() {
+            const first = Math.max(0, Math.floor(correctionList.scrollTop / correctionStride) - 4);
+            const bottom = correctionList.scrollTop + correctionList.clientHeight;
+            const last = Math.min(currentSegments.length, Math.ceil(bottom / correctionStride) + 4);
+            for (const [index, row] of visibleCorrectionRows) {
+                if ((index < first || index >= last) && !row.contains(document.activeElement)) {
+                    row.remove();
+                    visibleCorrectionRows.delete(index);
+                }
+            }
+            let next = correctionRows.firstElementChild;
+            for (let i = first; i < last; i++) {
+                while (next && Number(next.dataset.segmentIndex) < i) next = next.nextElementSibling;
+                if (visibleCorrectionRows.has(i)) continue;
+                const row = createCorrectionRow(i);
+                visibleCorrectionRows.set(i, row);
+                correctionRows.insertBefore(row, next);
+            }
+        }
+
+        correctionList.addEventListener('scroll', () => {
+            if (Math.abs(correctionList.scrollTop - lastCorrectionScroll) > 1 && !correctionPlayer.paused) {
+                followCorrection.checked = false;
+            }
+            if (correctionFrame) return;
+            correctionFrame = requestAnimationFrame(() => {
+                correctionFrame = 0;
+                renderCorrectionWindow();
+            });
+        }, {passive: true});
+
+        function revealCorrectionRow(index) {
+            const top = index * correctionStride;
+            const height = correctionList.clientHeight;
+            if (top < correctionList.scrollTop || top + correctionStride > correctionList.scrollTop + height) {
+                correctionList.scrollTop = Math.max(0, top - (height - correctionStride) / 2);
+            }
+            lastCorrectionScroll = correctionList.scrollTop;
+            renderCorrectionWindow();
+        }
+
+        function renderSegments() {
+            visibleCorrectionRows.clear();
+            correctionRows.replaceChildren();
+            correctionRows.style.height = (currentSegments.length * correctionStride) + 'px';
+            document.getElementById('correctionEmpty').hidden = Boolean(currentSegments.length);
+            lastCorrectionScroll = correctionList.scrollTop;
+            renderCorrectionWindow();
+            selectCorrectionSegment(selectedSegmentIndex);
+        }
+
+        function selectCorrectionSegment(index, reveal = false) {
+            const previous = selectedSegmentIndex;
             selectedSegmentIndex = Math.max(0, Math.min(currentSegments.length - 1, index));
             const selected = currentSegments[selectedSegmentIndex];
-            const audio = document.getElementById('correctionAudio');
-            if (audio?.readyState > 0 && previousIndex !== selectedSegmentIndex) {
-                audio.currentTime = Math.min(selected.start, audio.duration || selected.start);
-            }
-            updatePreviewText(selected.text);
-
-            document.querySelectorAll('.correction-segment').forEach(card => {
-                card.classList.toggle('active', Number(card.dataset.segmentIndex) === selectedSegmentIndex);
-            });
-
             const meta = document.getElementById('correctionPreviewMeta');
-            if (meta) {
-                meta.textContent = `Linha ${selectedSegmentIndex + 1} de ${currentSegments.length} · ${formatTimeMMSS(selected.start)} – ${formatTimeMMSS(selected.end)}`;
-            }
+            if (previous !== selectedSegmentIndex) visibleCorrectionRows.get(previous)?.classList.remove('active');
+            if (selected && reveal) revealCorrectionRow(selectedSegmentIndex);
+            visibleCorrectionRows.get(selectedSegmentIndex)?.classList.add('active');
+            document.getElementById('btnPreviousSegment').disabled = selectedSegmentIndex === 0;
+            document.getElementById('btnNextSegment').disabled = selectedSegmentIndex >= currentSegments.length - 1;
+            meta.textContent = selected
+                ? `Linha ${selectedSegmentIndex + 1} de ${currentSegments.length} · ${formatTimeMMSS(selected.start)} – ${formatTimeMMSS(selected.end)}`
+                : 'Nenhuma legenda';
+            updatePreviewText(selected?.text);
+        }
 
-            const previous = document.getElementById('btnPreviousSegment');
-            const next = document.getElementById('btnNextSegment');
-            if (previous) previous.disabled = selectedSegmentIndex === 0;
-            if (next) next.disabled = selectedSegmentIndex === currentSegments.length - 1;
+        function updatePreviewText(text) {
+            const preview = document.getElementById('previewSubtitleText');
+            const value = text || '';
+            if (preview.textContent !== value) preview.textContent = value;
+        }
 
-            if (shouldScroll) {
-                const activeCard = document.querySelector(`.correction-segment[data-segment-index="${selectedSegmentIndex}"]`);
-                activeCard?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            }
+        function seekCorrectionStart() {
+            const start = currentSegments[selectedSegmentIndex]?.start;
+            if (!Number.isFinite(start) || start < 0 || !correctionPlayer.readyState) return;
+            const time = Math.min(start, correctionPlayer.duration || start);
+            if (Math.abs(time - correctionPlayer.currentTime) < .001) return;
+            correctionSeekTarget = time;
+            correctionPlayer.currentTime = time;
         }
 
         function moveCorrectionSelection(offset) {
             selectCorrectionSegment(selectedSegmentIndex + offset, true);
+            seekCorrectionStart();
         }
 
-        function renderSegments() {
-            const container = document.getElementById('correctionList');
-            if (!container) return;
-            container.innerHTML = "";
-
-            if (!currentSegments || currentSegments.length === 0) {
-                container.innerHTML = "<p style='font-size: 0.82rem; color: var(--text-muted); text-align: center; padding: 1rem;'>Nenhum trecho transcrito para editar.</p>";
-                selectCorrectionSegment(0);
+        // Search the edit model, including lines that are not currently mounted.
+        function findCorrectionLine(direction) {
+            const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            const query = normalize(correctionSearch.value.trim());
+            if (!query) {
+                correctionSearch.focus();
                 return;
             }
-
-            selectedSegmentIndex = Math.min(selectedSegmentIndex, currentSegments.length - 1);
-
-            const fragment = document.createDocumentFragment();
-            currentSegments.forEach((seg, idx) => {
-                const card = document.createElement('div');
-                card.className = 'correction-segment';
-                card.dataset.segmentIndex = idx;
-                card.tabIndex = 0;
-                card.onclick = () => selectCorrectionSegment(idx);
-                card.onfocus = event => {
-                    if (event.target === card) selectCorrectionSegment(idx);
-                };
-
-                const headerRow = document.createElement('div');
-                headerRow.style.display = "flex";
-                headerRow.style.justifyContent = "space-between";
-                headerRow.style.alignItems = "center";
-
-                const title = document.createElement('span');
-                title.style.fontSize = "0.78rem";
-                title.style.fontWeight = "700";
-                title.style.color = "var(--accent)";
-                title.innerText = `ESTROFE #${idx + 1}`;
-
-                const btnDelete = document.createElement('button');
-                btnDelete.type = "button";
-                setUiText(btnDelete, "[[sal0:trash]]");
-                btnDelete.style.background = "none";
-                btnDelete.style.border = "none";
-                btnDelete.style.cursor = "pointer";
-                btnDelete.style.fontSize = "0.85rem";
-                btnDelete.title = "Excluir Linha";
-                btnDelete.setAttribute('aria-label', `Excluir linha ${idx + 1}`);
-                btnDelete.onclick = event => {
-                    event.stopPropagation();
-                    currentSegments.splice(idx, 1);
-                    if (selectedSegmentIndex > idx) selectedSegmentIndex -= 1;
-                    selectedSegmentIndex = Math.min(selectedSegmentIndex, Math.max(0, currentSegments.length - 1));
-                    renderSegments();
-                };
-
-                headerRow.appendChild(title);
-                headerRow.appendChild(btnDelete);
-                card.appendChild(headerRow);
-
-                // Linha de Edição dos Tempos em Formato Humano MM:SS.ms (Minutos:Segundos)
-                const timeRow = document.createElement('div');
-                timeRow.style.display = "flex";
-                timeRow.style.alignItems = "center";
-                timeRow.style.flexWrap = "wrap";
-                timeRow.style.gap = "0.4rem";
-                timeRow.style.fontSize = "0.75rem";
-
-                const startLabel = document.createElement('span');
-                setUiText(startLabel, "[[sal0:clock]] Início:");
-                startLabel.style.color = "var(--text-muted)";
-
-                const startInput = document.createElement('input');
-                startInput.type = "text";
-                startInput.className = "input-text";
-                startInput.style.fontSize = "0.75rem";
-                startInput.style.padding = "0.2rem 0.4rem";
-                startInput.style.width = "85px";
-                startInput.style.textAlign = "center";
-                startInput.value = formatTimeMMSS(seg.start || 0);
-                startInput.onfocus = () => selectCorrectionSegment(idx);
-                startInput.onchange = (e) => {
-                    seg.start = parseTimeMMSS(e.target.value);
-                    e.target.value = formatTimeMMSS(seg.start);
-                    selectCorrectionSegment(idx);
-                };
-                startInput.onblur = (e) => {
-                    seg.start = parseTimeMMSS(e.target.value);
-                    e.target.value = formatTimeMMSS(seg.start);
-                    selectCorrectionSegment(idx);
-                };
-
-                const endLabel = document.createElement('span');
-                endLabel.innerText = "Fim:";
-                endLabel.style.color = "var(--text-muted)";
-                endLabel.style.marginLeft = "0.3rem";
-
-                const endInput = document.createElement('input');
-                endInput.type = "text";
-                endInput.className = "input-text";
-                endInput.style.fontSize = "0.75rem";
-                endInput.style.padding = "0.2rem 0.4rem";
-                endInput.style.width = "85px";
-                endInput.style.textAlign = "center";
-                endInput.value = formatTimeMMSS(seg.end || 0);
-                endInput.onfocus = () => selectCorrectionSegment(idx);
-                endInput.onchange = (e) => {
-                    seg.end = parseTimeMMSS(e.target.value);
-                    e.target.value = formatTimeMMSS(seg.end);
-                    selectCorrectionSegment(idx);
-                };
-                endInput.onblur = (e) => {
-                    seg.end = parseTimeMMSS(e.target.value);
-                    e.target.value = formatTimeMMSS(seg.end);
-                    selectCorrectionSegment(idx);
-                };
-
-                // Botões de ajuste fino (+0.5s / -0.5s)
-                const btnNudgeMinus = document.createElement('button');
-                btnNudgeMinus.type = "button";
-                btnNudgeMinus.innerText = "-0.5s";
-                btnNudgeMinus.className = "btn-secondary";
-                btnNudgeMinus.style.padding = "0.15rem 0.4rem";
-                btnNudgeMinus.style.fontSize = "0.7rem";
-                btnNudgeMinus.title = "Atrasar início em 0.5 segundos";
-                btnNudgeMinus.onclick = () => {
-                    seg.start = Math.max(0, (seg.start || 0) - 0.5);
-                    startInput.value = formatTimeMMSS(seg.start);
-                    selectCorrectionSegment(idx);
-                };
-
-                const btnNudgePlus = document.createElement('button');
-                btnNudgePlus.type = "button";
-                btnNudgePlus.innerText = "+0.5s";
-                btnNudgePlus.className = "btn-secondary";
-                btnNudgePlus.style.padding = "0.15rem 0.4rem";
-                btnNudgePlus.style.fontSize = "0.7rem";
-                btnNudgePlus.title = "Adiantar início em 0.5 segundos";
-                btnNudgePlus.onclick = () => {
-                    seg.start = (seg.start || 0) + 0.5;
-                    startInput.value = formatTimeMMSS(seg.start);
-                    selectCorrectionSegment(idx);
-                };
-
-                timeRow.appendChild(startLabel);
-                timeRow.appendChild(startInput);
-                timeRow.appendChild(btnNudgeMinus);
-                timeRow.appendChild(btnNudgePlus);
-                timeRow.appendChild(endLabel);
-                timeRow.appendChild(endInput);
-                card.appendChild(timeRow);
-
-                // Campo de Texto da Estrofe
-                const textInput = document.createElement('textarea');
-                textInput.rows = 2;
-                textInput.style.resize = 'vertical';
-                textInput.setAttribute('aria-label', `Letra da linha ${idx + 1}`);
-                textInput.className = "input-text";
-                textInput.value = seg.text || "";
-                textInput.style.fontWeight = "500";
-                textInput.onfocus = () => selectCorrectionSegment(idx);
-                textInput.oninput = (e) => {
-                    seg.text = e.target.value;
-                    selectCorrectionSegment(idx);
-                };
-
-                card.appendChild(textInput);
-                fragment.appendChild(card);
-            });
-            container.appendChild(fragment);
-            selectCorrectionSegment(selectedSegmentIndex);
+            const count = currentSegments.length;
+            for (let step = 1; step <= count; step++) {
+                const index = (selectedSegmentIndex + step * direction + count) % count;
+                if (!normalize(currentSegments[index].text).includes(query)) continue;
+                correctionPlayer.pause();
+                selectCorrectionSegment(index, true);
+                seekCorrectionStart();
+                correctionSearchStatus.textContent = '';
+                return;
+            }
+            correctionSearchStatus.textContent = 'Nenhuma linha encontrada.';
         }
 
-        function updatePreviewText(txt) {
-            const previewSubtitleText = document.getElementById('previewSubtitleText');
-            if (previewSubtitleText) {
-                previewSubtitleText.innerText = txt || "Selecione ou edite uma linha...";
+        correctionSearch.oninput = () => { correctionSearchStatus.textContent = ''; };
+        correctionSearch.onkeydown = event => {
+            if (event.key !== 'Enter' || event.isComposing) return;
+            event.preventDefault();
+            findCorrectionLine(event.shiftKey ? -1 : 1);
+        };
+        document.getElementById('btnFindPreviousLine').onclick = () => findCorrectionLine(-1);
+        document.getElementById('btnFindNextLine').onclick = () => findCorrectionLine(1);
+
+        // The lines are ordered by start time, including after a manual insertion.
+        function correctionPosition(time) {
+            let low = 0;
+            let high = currentSegments.length;
+            while (low < high) {
+                const mid = Math.floor((low + high) / 2);
+                if (currentSegments[mid].start <= time) low = mid + 1;
+                else high = mid;
             }
+            return low;
+        }
+
+        function followCorrectionTime(seeking) {
+            if (!currentSegments.length) return;
+            const time = correctionPlayer.currentTime;
+            const index = Math.max(0, correctionPosition(time) - 1);
+            const segment = currentSegments[index];
+            if (index !== selectedSegmentIndex || seeking) {
+                selectCorrectionSegment(index, seeking || followCorrection.checked);
+            }
+            updatePreviewText(time >= segment.start && time < segment.end ? segment.text : '');
+        }
+
+        for (const media of [correctionAudio, correctionVideo]) {
+            for (const name of ['play', 'pause', 'ratechange', 'seeking', 'seeked', 'timeupdate', 'ended']) {
+                media.addEventListener(name, () => {
+                    if (media !== correctionPlayer || !media.readyState || !isShowingCorrection) return;
+                    syncCorrectionBackground();
+                    // A navigation button already chose the row. Do not seek back from the player.
+                    if (correctionSeekTarget !== null) {
+                        const arrived = Math.abs(media.currentTime - correctionSeekTarget) < .025;
+                        if (name === 'seeked' || !arrived) correctionSeekTarget = null;
+                        if (arrived) return;
+                    }
+                    if (name === 'seeking' || name === 'seeked') followCorrectionTime(true);
+                    else if (!media.paused || name === 'ended') followCorrectionTime(false);
+                });
+            }
+        }
+        followCorrection.onchange = () => {
+            if (followCorrection.checked) followCorrectionTime(true);
+        };
+
+        function insertCorrectionLine(index, atTime = null) {
+            correctionPlayer.pause();
+            const previous = currentSegments[index - 1];
+            const next = currentSegments[index];
+            const limit = correctionPlayer.duration || Infinity;
+            const earliest = Number.isFinite(previous?.start) ? previous.start : 0;
+            const gapEnd = Number.isFinite(next?.start) ? Math.min(next.start, limit) : limit;
+            // Never rewrite a neighbour to make room. Flag a conflict for manual adjustment.
+            let start = Number.isFinite(atTime) ? atTime : previous?.end;
+            if (!Number.isFinite(start)) start = Number.isFinite(gapEnd) ? gapEnd - 3 : earliest;
+            if (start >= gapEnd) start = gapEnd - 1;
+            start = Math.max(0, earliest, start);
+            let end = Math.min(start + 3, gapEnd);
+            if (end <= start) end = Math.min(start + 1, limit);
+            if (end <= start) end = start + 1;
+            const overlap = start < previous?.end || end > next?.start || end > limit;
+            const line = {text: '', start, end, words: [], source_index: -1};
+            currentSegments.splice(index, 0, line);
+            selectedSegmentIndex = index;
+            renderSegments();
+            revealCorrectionRow(index);
+            seekCorrectionStart();
+            visibleCorrectionRows.get(index).querySelector('textarea').focus({preventScroll: true});
+            correctionFeedback.dataset.kind = '';
+            correctionFeedback.textContent = overlap
+                ? 'Confira os tempos da nova linha. Ela divide espaço com outra legenda ou chega ao fim da mídia.' : '';
+        }
+
+        document.getElementById('btnAddSegment').onclick = () => {
+            if (!correctionPlayer.readyState) {
+                insertCorrectionLine(Math.min(selectedSegmentIndex + 1, currentSegments.length));
+                return;
+            }
+            const time = correctionPlayer.currentTime;
+            insertCorrectionLine(correctionPosition(time), time);
+        };
+
+        correctionRows.addEventListener('focusin', event => {
+            if (!event.target.matches('[data-field]')) return;
+            correctionPlayer.pause();
+            const index = Number(event.target.closest('.correction-segment').dataset.segmentIndex);
+            selectCorrectionSegment(index);
+            seekCorrectionStart();
+        });
+
+        correctionRows.addEventListener('click', event => {
+            const row = event.target.closest('.correction-segment');
+            if (!row || event.target.closest('[data-field], label')) return;
+            const index = Number(row.dataset.segmentIndex);
+            const action = event.target.closest('button')?.dataset.line;
+            if (action === 'before' || action === 'after') {
+                insertCorrectionLine(action === 'before' ? index : index + 1);
+                return;
+            }
+            if (action === 'delete') {
+                correctionPlayer.pause();
+                const selectedWasDeleted = index === selectedSegmentIndex;
+                currentSegments.splice(index, 1);
+                if (selectedSegmentIndex > index) selectedSegmentIndex--;
+                renderSegments();
+                if (selectedWasDeleted) seekCorrectionStart();
+                correctionFeedback.textContent = '';
+                return;
+            }
+            if (action === 'earlier' || action === 'later') {
+                correctionPlayer.pause();
+                const segment = currentSegments[index];
+                const delta = action === 'earlier' ? -.5 : .5;
+                segment.start = Math.max(0, (Number(segment.start) || 0) + delta);
+                row.querySelector('[data-field=start]').value = formatTimeMMSS(segment.start);
+            }
+            selectCorrectionSegment(index);
+            seekCorrectionStart();
+        });
+
+        correctionRows.addEventListener('input', event => {
+            const input = event.target;
+            const index = Number(input.closest('.correction-segment').dataset.segmentIndex);
+            const segment = currentSegments[index];
+            const field = input.dataset.field;
+            input.removeAttribute('aria-invalid');
+            correctionFeedback.textContent = '';
+            if (field === 'text') {
+                segment.text = input.value;
+                updatePreviewText(segment.text);
+            } else {
+                const time = parseTimeMMSS(input.value);
+                segment[field] = Number.isFinite(time) ? time : input.value;
+            }
+        });
+
+        correctionRows.addEventListener('change', event => {
+            const input = event.target;
+            if (input.dataset.field === 'text') return;
+            const index = Number(input.closest('.correction-segment').dataset.segmentIndex);
+            const value = currentSegments[index][input.dataset.field];
+            if (Number.isFinite(value)) input.value = formatTimeMMSS(value);
+            selectCorrectionSegment(index);
+            if (input.dataset.field === 'start') seekCorrectionStart();
+        });
+
+        function validateCorrection() {
+            correctionFeedback.textContent = '';
+            const invalid = currentSegments.findIndex((segment, index) => !segment.text?.trim() ||
+                !Number.isFinite(segment.start) || !Number.isFinite(segment.end) || segment.start < 0 ||
+                segment.end <= segment.start || (index > 0 && segment.start < currentSegments[index - 1].start));
+            if (currentSegments.length && invalid < 0) return true;
+            correctionFeedback.dataset.kind = 'error';
+            correctionFeedback.textContent = invalid < 0 ? 'Mantenha pelo menos uma linha antes de renderizar.' :
+                `Linha ${invalid + 1}: preencha o texto e confira os horários. O fim deve vir depois do início. Mantenha os inícios em ordem.`;
+            if (invalid >= 0) {
+                selectCorrectionSegment(invalid, true);
+                const segment = currentSegments[invalid];
+                let field = 'start';
+                if (!segment.text?.trim()) field = 'text';
+                else if (Number.isFinite(segment.start) && segment.start >= 0 &&
+                    (!Number.isFinite(segment.end) || segment.end <= segment.start)) field = 'end';
+                const input = visibleCorrectionRows.get(invalid).querySelector('[data-field=' + field + ']');
+                input.setAttribute('aria-invalid', 'true');
+                input.focus();
+            }
+            return false;
         }
 
         function initCorrectionButtonListeners() {
@@ -7675,26 +8054,10 @@ function telegramPreferences(){
             if (btnContinue) {
                 btnContinue.onclick = async () => {
                     if (window.cacheEditorActive) { await saveCachedEditor(true); return; }
-                    const feedback = document.getElementById('correctionValidationMessage');
-                    feedback.textContent = '';
-                    const invalid = currentSegments.findIndex((segment, index) => !segment.text.trim() ||
-                        !Number.isFinite(segment.start) || !Number.isFinite(segment.end) || segment.start < 0 ||
-                        segment.end <= segment.start || (index > 0 && segment.start < currentSegments[index - 1].start));
-                    if (!currentSegments.length || invalid >= 0) {
-                        feedback.dataset.kind = 'error';
-                        feedback.textContent = !currentSegments.length ? 'Mantenha pelo menos uma linha antes de renderizar.' :
-                            `Linha ${invalid + 1}: confira o texto e os tempos. O fim deve vir depois do início; mantenha os inícios em ordem. Para remover texto, exclua a linha.`;
-                        if (invalid >= 0) {
-                            selectCorrectionSegment(invalid, true);
-                            const card = document.querySelector(`.correction-segment[data-segment-index="${invalid}"]`);
-                            const input = card.querySelector(!currentSegments[invalid].text.trim() ? 'textarea' : 'input');
-                            input.setAttribute('aria-invalid', 'true');
-                            input.focus();
-                        }
-                        return;
-                    }
-                    document.querySelectorAll('.correction-segment [aria-invalid]').forEach(input => input.removeAttribute('aria-invalid'));
-                    btnContinue.disabled = true;
+                    const feedback = correctionFeedback;
+                    if (!validateCorrection()) return;
+                    correctionPlayer.pause();
+                    setCorrectionBusy(true);
                     setUiText(btnContinue, "[[sal0:clock]] Salvando e Renderizando...");
                     try {
                         const res = await authFetch('/api/continue_process', {
@@ -7703,7 +8066,7 @@ function telegramPreferences(){
                             body: JSON.stringify({ segments: currentSegments })
                         });
                         if (res.ok) {
-                            document.getElementById('correctionAudio')?.pause();
+                            closeCorrectionPreview();
                             document.getElementById('correctionCard').style.display = 'none';
                             document.getElementById('processCard').style.display = 'block';
                             isShowingCorrection = false;
@@ -7717,7 +8080,7 @@ function telegramPreferences(){
                         feedback.dataset.kind = 'error';
                         feedback.textContent = e.message;
                     } finally {
-                        btnContinue.disabled = false;
+                        setCorrectionBusy(false);
                         setUiText(btnContinue, "[[sal0:render]] Salvar e renderizar");
                     }
                 };
@@ -7725,13 +8088,18 @@ function telegramPreferences(){
 
             if (btnSkip) {
                 btnSkip.onclick = async () => {
-                    if (window.cacheEditorActive) { closeCachedEditor(); await fetchStatus(); return; }
+                    if (window.cacheEditorActive) {
+                        closeCachedEditor();
+                        renderProcessingQueue(latestQueueJobs, latestQueueState);
+                        await fetchStatus();
+                        return;
+                    }
                     btnSkip.disabled = true;
                     setUiText(btnSkip, "[[sal0:clock]] Renderizando...");
                     try {
                         const res = await authFetch('/api/skip_edit', { method: 'POST' });
                         if (res.ok) {
-                            document.getElementById('correctionAudio')?.pause();
+                            closeCorrectionPreview();
                             document.getElementById('correctionCard').style.display = 'none';
                             document.getElementById('processCard').style.display = 'block';
                             isShowingCorrection = false;
@@ -7755,7 +8123,7 @@ function telegramPreferences(){
                     try {
                         const res = await authFetch('/api/cancel', { method: 'POST' });
                         if (res.ok) {
-                            document.getElementById('correctionAudio')?.pause();
+                            closeCorrectionPreview();
                             document.getElementById('correctionCard').style.display = 'none';
                             document.getElementById('processCard').style.display = 'none';
                             clientPreparationInProgress = false;
@@ -7792,7 +8160,7 @@ function telegramPreferences(){
             if (lastStatusRenderSignature === signature) return;
             lastStatusRenderSignature = signature;
             if (isShowingCorrection && !['waiting_for_user_correction', 'awaiting_review'].includes(data.status)) {
-                document.getElementById('correctionAudio')?.pause();
+                closeCorrectionPreview();
             }
 
             const formCard = document.getElementById('karaokêForm');

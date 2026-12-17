@@ -14,6 +14,11 @@ SEGMENT_FILES = ("review_draft.json", "reviewed_segments.json", "display_segment
                  "transcribed_segments.json", "synced_acoustic_segments.json")
 
 
+def is_listed(job):
+    """Keep active work visible until the worker has released its files."""
+    return job.get("status") in ACTIVE or not job.get("dismissed")
+
+
 def display_order(jobs):
     """Show live work first while preserving the worker's pending order."""
     priority = {"processing": 0, "queued": 1}
