@@ -410,30 +410,31 @@
             border-color: var(--accent);
         }
 
-        .lyrics-panel {
-            margin: 0.75rem 0 1rem;
+        .lyrics-panel, .quick-more-options {
+            margin: .85rem 0;
+            min-width: 0;
+            padding: 0 .85rem;
             border: 1px solid var(--glass-border);
             border-radius: var(--radius-md);
-            background: linear-gradient(135deg, rgba(139, 92, 246, 0.08), var(--input-bg));
-            overflow: hidden;
+            background: var(--input-bg);
         }
-
-        .lyrics-panel-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 0.65rem;
-            padding: 0.6rem 0.7rem;
+        .lyrics-panel > summary, .quick-more-options > summary {
+            min-height: 56px;
+            padding: .7rem 0;
+            font-size: .94rem;
+            font-weight: 700;
         }
-
         .lyrics-panel-title {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
-            gap: 0.45rem;
+            gap: .35rem .6rem;
             min-width: 0;
-            font-size: 0.84rem;
-            font-weight: 700;
-            color: var(--text-main);
+        }
+        .quick-more-options[open], .lyrics-panel[open] { padding-bottom: .8rem; }
+        .lyrics-panel[open] > summary, .quick-more-options[open] > summary {
+            margin-bottom: .65rem;
+            border-bottom: 1px solid var(--glass-border);
         }
 
         .lyrics-summary {
@@ -452,19 +453,11 @@
         }
 
         .lyrics-summary.ready {
-            background: rgba(16, 185, 129, 0.14);
-            color: #6ee7b7;
+            background: var(--accent-glow);
+            color: var(--accent);
+            gap: .2rem;
         }
 
-        .lyrics-panel-content {
-            display: none;
-            padding: 0 0.7rem 0.7rem;
-            border-top: 1px solid var(--glass-border);
-        }
-
-        .lyrics-panel-content.open {
-            display: block;
-        }
 
         .lyrics-mode-select {
             width: 132px !important;
@@ -757,12 +750,6 @@
                 padding: 0.45rem 0.6rem;
                 font-size: 0.74rem;
             }
-            .lyrics-panel-head {
-                align-items: flex-start;
-            }
-            .lyrics-panel-title {
-                flex-wrap: wrap;
-            }
             .lyrics-summary {
                 max-width: 120px;
             }
@@ -908,22 +895,25 @@
 
         .settings-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.8rem; margin:0 0 1rem; }
         .settings-toolbar p { margin:0; flex:1 1 240px; }
-        .settings-panel-summary { display:block; list-style:none; cursor:pointer; border-radius:10px; }
-        .settings-panel-summary::-webkit-details-marker { display:none; }
-        .settings-panel-summary:focus-visible { outline:2px solid var(--accent); outline-offset:7px; }
-        .settings-panel-heading { display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
-        .settings-panel-heading .card-title { margin:0; font-size:clamp(1rem,1.2vw,1.2rem); line-height:1.4; }
-        .settings-panel-trigger { display:inline-flex; align-items:center; justify-content:center; gap:.65rem; min-height:44px; min-width:165px; padding:.65rem 1rem; border-radius:11px; color:white; background:linear-gradient(135deg,#38a7e8,#1677b6); font-size:.88rem; font-weight:700; }
-        .settings-panel-chevron { transition:transform .18s ease; }
-        .settings-panel[open] > summary .settings-panel-chevron { transform:rotate(180deg); }
-        .settings-panel-overview { display:block; color:var(--text-muted); font-size:.82rem; line-height:1.5; margin:.6rem 0 0; overflow-wrap:anywhere; }
+        details > .settings-panel-summary {
+            display: grid;
+            grid-template-columns: minmax(0,1fr) auto;
+            gap: .4rem .85rem;
+            border-radius: 10px;
+        }
+        .settings-panel-summary::after { grid-row: 1; grid-column: 2; }
+        .settings-panel-summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 7px; }
+        .settings-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: .4rem 1rem; flex-wrap: wrap; }
+        .settings-panel-heading .card-title { margin: 0; font-size: clamp(1rem,1.2vw,1.2rem); line-height: 1.4; }
+        .settings-panel-trigger { color: var(--accent); font-size: .8rem; font-weight: 600; }
+        .settings-panel-overview { grid-column: 1 / -1; display:block; color:var(--text-muted); font-size:.82rem; line-height:1.5; margin:0; overflow-wrap:anywhere; }
         .settings-panel-body { margin-top:1rem; border-top:1px solid var(--glass-border); padding-top:1rem; }
         .settings-panel[open] > .settings-panel-body { animation:settings-panel-in .16s ease-out; }
         .settings-panel-actions { display:flex; flex-wrap:wrap; gap:.7rem; margin:0 0 1rem; }
         .settings-panel .yt-panel > summary { font-size:1rem; font-weight:700; cursor:pointer; min-height:44px; }
         @keyframes settings-panel-in { from { opacity:.4; transform:translateY(-4px); } to { opacity:1; transform:translateY(0); } }
-        @media (max-width:620px) { .settings-panel-heading { gap:.7rem; } .settings-panel-trigger { width:100%; } .settings-panel-heading > .card-title { width:100%; } }
-        @media (prefers-reduced-motion:reduce) { .settings-panel-chevron { transition:none; } .settings-panel[open] > .settings-panel-body { animation:none; } }
+        @media (max-width:620px) { .settings-panel-trigger { flex-basis: 100%; margin-left: 1.66rem; } }
+        @media (prefers-reduced-motion:reduce) { .settings-panel[open] > .settings-panel-body { animation:none; } }
 
         .settings-grid {
             display: grid;
@@ -1399,14 +1389,13 @@
         .quick-youtube-method .input-text { margin-top: .6rem; }
         #easyModeForm .input-text, #easyModeForm .select-input { min-height: 48px; }
         .youtube-search-panel button { min-height: 44px; }
-        .quick-more-options > summary::after { content: ''; width: .5em; height: .5em; border-right: 1.7px solid currentColor; border-bottom: 1.7px solid currentColor; transform: rotate(45deg); margin: 0 .2em .25em auto; }
-        .quick-more-options[open] > summary::after { transform: rotate(225deg); margin-bottom: -.25em; }
         .quick-selection { padding: .65rem 0 0; font-weight: 600; overflow-wrap: anywhere; }
-        .quick-more-options { margin: .9rem 0; padding: .8rem; border: 1px solid var(--glass-border); border-radius: 12px; }
-        .quick-more-options summary, #easyYoutubePublication summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
         .quick-extra-audio { display: grid; gap: .5rem; margin: 1rem 0; }
         .quick-create-action { margin-top: 1rem; }
-        #easyYoutubePublication { padding: .8rem; border: 1px solid var(--glass-border); border-radius: 12px; }
+        #easyYoutubePublication { padding: .85rem 0; border-block: 1px solid var(--glass-border); }
+        #easyYoutubePublication summary, .quick-more-options details > summary { font-weight: 600; }
+        #easyYoutubePublication label { overflow-wrap: anywhere; }
+        #easyYoutubePublication input[type="checkbox"] { flex-shrink: 0; accent-color: var(--accent); }
         .youtube-search-result { display: flex; gap: .75rem; align-items: center; text-align: left; width: 100%; white-space: normal; min-width: 0; }
         .youtube-search-result img { width: 112px; flex: 0 0 112px; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; }
         .youtube-search-result span { min-width: 0; overflow-wrap: anywhere; }
@@ -1463,26 +1452,49 @@
         .upload-area > *, .quick-file-choice > *, [id$="FileName"], [id$="TextName"] {
             min-width: 0; max-width: 100%; white-space: normal !important; overflow-wrap: anywhere;
         }
-        .foldable > summary {
-            cursor: pointer;
-            list-style: none;
-            min-height: 40px;
+        /* All disclosures, including the dynamically built Telegram groups. */
+        details > summary {
+            display: flex;
             align-items: center;
+            gap: .6rem;
+            min-height: 44px;
+            min-width: 0;
+            list-style: none;
+            cursor: pointer;
+            color: var(--text-main);
+            text-align: left;
+            overflow-wrap: anywhere;
         }
-        .foldable > summary::-webkit-details-marker { display: none; }
-        .foldable > summary::after {
+        details > summary::-webkit-details-marker { display: none; }
+        details > summary .sal0-icon, #btnToggleAdvanced .sal0-icon {
+            width: 1.16rem;
+            height: 1.16rem;
+            color: var(--accent);
+        }
+        details > summary::after, #btnToggleAdvanced::after {
             content: "";
-            width: 8px;
-            height: 8px;
+            display: block;
             flex: none;
+            width: .54rem;
+            height: .54rem;
+            margin: 0 .25rem .24rem auto;
             border: solid var(--accent);
             border-width: 0 2px 2px 0;
             transform: rotate(45deg);
-            margin: 0 6px 4px auto;
+            transition: transform .16s ease;
         }
-        .foldable[open] > summary::after { transform: rotate(225deg); margin-block: 4px 0; }
+        details[open] > summary::after, #btnToggleAdvanced[aria-expanded="true"]::after {
+            transform: rotate(225deg);
+            margin-block: .24rem 0;
+        }
+        #btnToggleAdvanced { display: inline-flex; align-items: center; gap: .6rem; }
+        #queueCard > summary { display: grid; grid-template-columns: minmax(0,1fr) auto auto; }
+        @media (max-width: 520px) {
+            #queueCard > summary { grid-template-columns: minmax(0,1fr) auto; gap: .4rem; }
+            #queueCountBadge { grid-column: 1; justify-self: start; margin-left: 1.65rem; }
+            #queueCard > summary::after { grid-column: 2; grid-row: 1 / 3; }
+        }
         .foldable:not([open]) > summary { margin-bottom: 0; border-bottom: 0; padding-bottom: 0; }
-        #queueCard > summary .card-title { flex: 1 1 120px; }
         #queueCountBadge { white-space: nowrap; }
         .library-section { margin: 0; min-width: 0; }
         .library-section > summary { cursor: pointer; padding: 0.3rem; }
@@ -1562,9 +1574,6 @@
         .easy-config-intro { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.85rem; margin-bottom: 1rem; border: 1px solid rgba(139, 92, 246, 0.25); border-radius: var(--radius-md); background: rgba(139, 92, 246, 0.08); }
         .easy-config-group { margin-bottom: 0.75rem; border: 1px solid var(--glass-border); border-radius: var(--radius-md); background: var(--input-bg); overflow: hidden; }
         .easy-config-group > summary { cursor: pointer; list-style: none; padding: 0.8rem 0.9rem; font-size: 0.82rem; font-weight: 700; color: var(--text-main); }
-        .easy-config-group > summary::-webkit-details-marker { display: none; }
-        .easy-config-group > summary::after { content: ''; width: .45em; height: .45em; border-right: 1.7px solid currentColor; border-bottom: 1.7px solid currentColor; transform: rotate(45deg); float: right; margin: .3em .2em 0 0; color: var(--accent); transition: transform 0.2s ease; }
-        .easy-config-group:not([open]) > summary::after { transform: rotate(-90deg); }
         .easy-config-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; padding: 0 0.9rem 0.9rem; border-top: 1px solid var(--glass-border); padding-top: 0.9rem; }
         .easy-random-backgrounds { grid-column: 1 / -1; }
         .easy-random-background-list {
@@ -2152,7 +2161,7 @@ html[data-sal0-paused=false] #btnCreatorSubtitle[aria-selected=true] .sal0-capti
 
 html[data-sal0-look]:not([data-sal0-look=legacy]) .easy-step{background:var(--sal0-soft);transition:border-color .18s}
 html[data-sal0-look]:not([data-sal0-look=legacy]) .easy-step:hover{transform:none}
-html[data-sal0-look]:not([data-sal0-look=legacy]) :is(.easy-step-number,.settings-panel-trigger,#audioBadge,#bgBadge){
+html[data-sal0-look]:not([data-sal0-look=legacy]) :is(.easy-step-number,#audioBadge,#bgBadge){
  background:linear-gradient(125deg,#086cc6,#064a9e)!important;color:#fff
 }
 html[data-sal0-mode=light]:not([data-sal0-look=legacy]) #btnLogout{
@@ -2319,8 +2328,18 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                         </section>
                     </div>
                     <details class="quick-more-options" id="easyMoreOptions">
-                        <summary>Personalizar (opcional)</summary>
+                        <summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-settings"></use></svg> Personalizar (opcional)</summary>
                         <p class="compact-note">Você pode criar sem alterar nada aqui.</p>
+                        <div id="easyYoutubePublication" style="display:none;margin:1rem 0">
+                            <label style="display:flex;gap:.5rem;align-items:center"><input type="checkbox" id="easyYoutubePublish" value="true" checked disabled> Publicar no YouTube ao concluir</label>
+                            <label for="easyYoutubePlaylist" class="compact-note">Playlist deste vídeo</label>
+                            <select id="easyYoutubePlaylist" class="select-input"></select>
+                            <details><summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-edit"></use></svg> Alterar título (opcional)</summary>
+                                <label for="easyYoutubeTitle" class="compact-note">Título no YouTube (opcional)</label>
+                                <input id="easyYoutubeTitle" class="input-text" maxlength="100" placeholder="Usar o título automático da música">
+                            </details><p id="easyYoutubePublicationNote" class="compact-note"></p>
+                            <p class="compact-note">Desmarcado: o vídeo não é publicado. A capa é criada automaticamente com o título.</p>
+                        </div>
                         <span class="easy-step-title">Fundo do vídeo</span>
 <input type="hidden" id="easyBackgroundType" value="default">
                             <div class="quick-background-presets">
@@ -2362,26 +2381,17 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                             <input id="easyBackingVolume" type="number" min="0" max="100" value="100" class="input-text">
                             <p class="compact-note">O resultado da separação pode variar conforme a gravação.</p>
                         </div>
-                        <details><summary>Perfil usado na criação</summary>                    <div class="easy-summary">
-                        <span id="easySummaryModel"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-whisper"></use></svg> Large V3 Turbo</span>
-                        <span id="easySummaryFont"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-font"></use></svg> Letra 50</span>
-                        <span id="easySummaryPreset"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-mic"></use></svg> Voz difícil</span>
-                        <span id="easySummaryLyrics"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-search"></use></svg> Letra automática</span>
-                        <span id="easySummaryReview"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-bolt"></use></svg> Direto para o vídeo</span>
-                    </div>
-</details>
+                        <details>
+                            <summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-user"></use></svg> Perfil usado na criação</summary>
+                            <div class="easy-summary">
+                                <span id="easySummaryModel"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-whisper"></use></svg> Large V3 Turbo</span>
+                                <span id="easySummaryFont"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-font"></use></svg> Letra 50</span>
+                                <span id="easySummaryPreset"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-mic"></use></svg> Voz difícil</span>
+                                <span id="easySummaryLyrics"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-search"></use></svg> Letra automática</span>
+                                <span id="easySummaryReview"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-bolt"></use></svg> Direto para o vídeo</span>
+                            </div>
+                        </details>
                     </details>
-<div id="easyYoutubePublication" style="display:none;margin:1rem 0">
-                    <label style="display:flex;gap:.5rem;align-items:center"><input type="checkbox" id="easyYoutubePublish" value="true" checked disabled> Publicar no YouTube ao concluir</label>
-                    <label for="easyYoutubePlaylist" class="compact-note">Playlist deste vídeo</label>
-                    <select id="easyYoutubePlaylist" class="select-input"></select>
-                    <details><summary>Alterar título (opcional)</summary>
-                    <label for="easyYoutubeTitle" class="compact-note">Título no YouTube (opcional)</label>
-                    <input id="easyYoutubeTitle" class="input-text" maxlength="100" placeholder="Usar o título automático da música">
-                    </details><p id="easyYoutubePublicationNote" class="compact-note"></p>
-                    <p class="compact-note">Desmarcado: o vídeo não é publicado. A capa é criada automaticamente com o título.</p>
-                </div>
-
                     <div class="quick-create-action"><span class="easy-step-title"><span class="easy-step-number">2</span> Crie e aguarde o vídeo</span>
                         <button type="submit" id="easySubmitBtn" class="btn-primary easy-submit">Criar karaokê</button>
                         <p class="compact-note">Acompanhe a criação aqui. Quando terminar, é só assistir ou baixar.</p>
@@ -2528,19 +2538,18 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                 <div class="card">
                     <div class="card-header">
                         <span class="card-title"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-image"></use></svg> Visual</span>
-                        <button type="button" id="btnToggleAdvanced" class="btn-secondary"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-settings"></use></svg> Mais ajustes</button>
+                        <button type="button" id="btnToggleAdvanced" class="btn-secondary" aria-expanded="false" aria-controls="advancedContent"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-settings"></use></svg> Mais ajustes</button>
                     </div>
 
                     <!-- Letra opcional: sempre acessível, sem ocupar espaço quando fechada -->
                     <div id="lyricsPanelHome"></div>
-                    <div id="lyricsCard" class="lyrics-panel">
-                        <div class="lyrics-panel-head">
-                            <div class="lyrics-panel-title">
-                                <span><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-captions"></use></svg> Letra-guia desta mídia</span>
+                    <details id="lyricsCard" class="lyrics-panel">
+                        <summary id="btnToggleLyrics" class="lyrics-panel-head" aria-expanded="false" aria-controls="lyricsContent">
+                            <svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-captions"></use></svg>
+                            <span class="lyrics-panel-title">Letra-guia desta mídia
                                 <span id="lyricsSummary" class="lyrics-summary">Sem letra</span>
-                            </div>
-                            <button type="button" id="btnToggleLyrics" class="btn-secondary" aria-expanded="false" style="padding: 0.38rem 0.6rem; font-size: 0.72rem; white-space: nowrap;">Abrir <svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-chevron-down"></use></svg></button>
-                        </div>
+                            </span>
+                        </summary>
                         <div id="lyricsContent" class="lyrics-panel-content">
                             <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.55rem;">
                                 <span style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted);">Como usar</span>
@@ -2568,7 +2577,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                             <div id="lyricsSearchStatus" aria-live="polite" style="display: none; margin-top: 0.45rem; font-size: 0.72rem;"></div>
                             <div id="lyricsSearchResults" style="display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.45rem;"></div>
                         </div>
-                    </div>
+                    </details>
 
                     <div class="form-grid">
                         <div class="form-group">
@@ -2925,23 +2934,23 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
 
             <details class="card settings-panel" id="youtubePublisherSection" style="display:none">
                 <summary id="youtubePublisherSectionToggle" class="settings-panel-summary" aria-expanded="false" aria-controls="youtubePublisherSectionBody">
-                    <span class="settings-panel-heading"><span class="card-title">Canal e publicação no YouTube</span><span class="settings-panel-trigger"><span data-panel-label data-closed-label="Abrir ajustes">Abrir ajustes</span><span class="settings-panel-chevron" aria-hidden="true"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-chevron-down"></use></svg></span></span></span>
+                    <span class="settings-panel-heading"><span class="card-title"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-play"></use></svg> Canal e publicação no YouTube</span><span class="settings-panel-trigger"><span data-panel-label data-closed-label="Abrir ajustes">Abrir ajustes</span></span></span>
                     <span id="youtubePublisherSectionOverview" class="settings-panel-overview">Conexão do canal, playlists e vídeos publicados.</span>
                 </summary>
                 <div id="youtubePublisherSectionBody" class="settings-panel-body">
                 <details class="yt-panel" aria-labelledby="ytConnectionHeading">
-                    <summary><span id="ytConnectionHeading">1. Conexão do canal</span></summary>
+                    <summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-lock"></use></svg> <span id="ytConnectionHeading">1. Conexão do canal</span></summary>
                     <p id="ytPublishChannel" class="yt-status" role="status">Verificando conexão do canal…</p>
                     <p class="compact-note">Conecte pelo celular, na rede local ou pelo endereço externo do app. A aprovação acontece no navegador do Google; não precisa abrir portas nem usar um computador.</p>
                     <div class="yt-actions"><button type="button" id="ytDeviceReconnect" class="btn-primary">Reconectar canal pelo celular</button><button type="button" id="ytPublishRefresh" class="btn-secondary">Verificar e renovar conexão</button><button type="button" id="ytPublishConnect" class="btn-secondary" style="display:none">Conectar pelo navegador (HTTPS)</button></div>
-                    <details id="ytDeviceSetup" class="yt-defaults"><summary>Configurar conexão pelo celular (uma vez)</summary>
+                    <details id="ytDeviceSetup" class="yt-defaults"><summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-settings"></use></svg> Configurar conexão pelo celular (uma vez)</summary>
                         <ol class="youtube-auth-steps">
                             <li>Abra a <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener noreferrer">YouTube Data API v3</a> no navegador do celular e ative-a no seu projeto.</li>
                             <li>Em <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener noreferrer">Google Auth Platform → Clientes</a>, crie uma credencial do tipo <strong>TVs e dispositivos com entrada limitada</strong>. Use a visualização para computador do navegador se o Google pedir. A credencial de aplicativo para computador do assistente antigo não serve para este método.</li>
                             <li>Escolha o JSON baixado ou copie ID e chave nos campos abaixo. Depois disso, use apenas Reconectar canal pelo celular.</li>
                         </ol>
                         <label for="ytDeviceClientFile" class="label">JSON da credencial Google</label><input id="ytDeviceClientFile" type="file" accept=".json,application/json" class="input-text">
-                        <details><summary>Prefiro colar ID e chave</summary>
+                        <details><summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-key"></use></svg> Prefiro colar ID e chave</summary>
                             <label for="ytDeviceClientId" class="label">ID do cliente</label><input id="ytDeviceClientId" class="input-text" maxlength="4096" autocapitalize="none" autocomplete="off" spellcheck="false">
                             <label for="ytDeviceClientSecret" class="label">Chave secreta</label><input id="ytDeviceClientSecret" type="password" class="input-text" maxlength="4096" autocomplete="off">
                         </details>
@@ -2958,8 +2967,8 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                         <button type="button" id="ytDeviceCancel" class="btn-secondary" hidden>Cancelar este código</button>
                     </div>
                     <p class="compact-note">A renovação do acesso é automática enquanto o Google permitir. Se a autorização expirar em sete dias, confira <a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener noreferrer">Público do projeto Google</a>: projetos externos em Teste têm essa limitação. A aprovação pode voltar a ser exigida se você revogar o acesso.</p>
-                    <details id="ytDesktopFallback"><summary>Já tenho um arquivo do assistente antigo</summary>
-                <details id="ytConnectionGuide" style="margin:.7rem 0"><summary>Ainda não tenho o arquivo de autorização</summary>
+                    <details id="ytDesktopFallback"><summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-folder"></use></svg> Já tenho um arquivo do assistente antigo</summary>
+                <details id="ytConnectionGuide" style="margin:.7rem 0"><summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-help"></use></svg> Ainda não tenho o arquivo de autorização</summary>
                     <p class="compact-note">Faça uma vez no computador. Seu servidor continua em HTTP. Não precisa contratar serviços nem cadastrar cobrança.</p>
                     <ol class="youtube-auth-steps">
                         <li><strong>Prepare o Google.</strong> <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener noreferrer">Abra a YouTube Data API v3</a>, crie um projeto e clique em Ativar. Em <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener noreferrer">Google Auth Platform</a>, configure o nome do app e seu e-mail. Escolha Público externo e adicione sua conta em Usuários de teste.</li>
@@ -2968,7 +2977,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                         <li><strong>Conecte aqui.</strong> Escolha o arquivo <strong>youtube-autorizacao.json</strong> baixado pelo assistente e clique em Conectar meu canal.</li>
                     </ol>
                     <button type="button" id="ytDesktopHelper" class="btn-secondary">1. Baixar assistente para Windows</button>
-                    <details><summary>Uso Linux ou macOS</summary><p class="compact-note">Instale Python 3 gratuito e abra o arquivo abaixo no computador com navegador.</p><button type="button" id="ytDesktopPythonHelper" class="btn-secondary">Baixar alternativa Python</button></details>
+                    <details><summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-logs"></use></svg> Uso Linux ou macOS</summary><p class="compact-note">Instale Python 3 gratuito e abra o arquivo abaixo no computador com navegador.</p><button type="button" id="ytDesktopPythonHelper" class="btn-secondary">Baixar alternativa Python</button></details>
                 </details>
                     <label for="ytDesktopAuthorization" class="label">Arquivo de autorização do assistente</label>
                     <input type="file" id="ytDesktopAuthorization" accept=".json,application/json" class="input-text">
@@ -2979,12 +2988,12 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
 
                 </details>
                 <details class="yt-panel" aria-labelledby="ytUsersHeading">
-                    <summary><span id="ytUsersHeading">2. Playlist de cada usuário</span></summary>
+                    <summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-users"></use></svg> <span id="ytUsersHeading">2. Playlist de cada usuário</span></summary>
                     <p class="compact-note">A publicação começa marcada para todas as contas, com privacidade Não listado. Defina a playlist de destino de cada pessoa; ela pode desmarcar o envio em um vídeo específico.</p>
                     <button type="button" id="ytPlaylistsRefresh" class="btn-secondary">Atualizar playlists</button>
                     <p id="ytPlaylistStatus" class="yt-status" role="status" aria-live="polite"></p>
                     <div id="ytUserAssignments" class="yt-user-list"></div>
-                    <details class="yt-defaults"><summary>Padrões de publicação do administrador</summary>
+                    <details class="yt-defaults"><summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-settings"></use></svg> Padrões de publicação do administrador</summary>
                         <div class="yt-fields">
                             <div><label for="ytDefaultPrivacy" class="label">Privacidade padrão</label><select id="ytDefaultPrivacy" class="select-input" disabled><option value="unlisted">Não listado</option></select><p class="compact-note">A publicação automática usa Não listado. Para publicar como privado ou público, use o painel de vídeos prontos.</p></div>
                             <div><label for="ytDefaultPlaylist" class="label">Playlist padrão do administrador</label><select id="ytDefaultPlaylist" class="select-input"><option value="">Defina uma playlist</option></select></div>
@@ -2994,7 +3003,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                     <button type="button" id="ytPublishSave" class="btn-primary">Salvar playlists</button>
                     <p id="ytUsersMessage" class="yt-status" role="status" aria-live="polite" hidden></p>
                 </details>
-                <details class="yt-panel" id="ytManualPublication"><summary>3. Publicar um vídeo já pronto</summary>
+                <details class="yt-panel" id="ytManualPublication"><summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-upload"></use></svg> 3. Publicar um vídeo já pronto</summary>
                 <label for="ytPublishVideo" class="label">Vídeo finalizado</label>
                 <select id="ytPublishVideo" class="select-input"><option value="">Escolha um vídeo…</option></select>
                 <label for="ytPublishTitle" class="label">Título no YouTube</label>
@@ -3003,7 +3012,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                     <div><label for="ytPublishPrivacy" class="label">Privacidade</label><select id="ytPublishPrivacy" class="select-input"><option value="private">Privado</option><option value="unlisted" selected>Não listado</option><option value="public">Público</option></select></div>
                     <div><label for="ytPublishPlaylist" class="label">Playlist</label><select id="ytPublishPlaylist" class="select-input"><option value="">Defina uma playlist</option></select></div>
                 </div>
-                <details><summary>Trocar a capa automática (opcional)</summary><label for="ytPublishCover" class="label">JPEG ou PNG até 2 MB</label>
+                <details><summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-image"></use></svg> Trocar a capa automática (opcional)</summary><label for="ytPublishCover" class="label">JPEG ou PNG até 2 MB</label>
                 <input id="ytPublishCover" type="file" accept="image/jpeg,image/png" class="input-text">
                 </details><button type="button" id="ytPublishPreview" class="btn-secondary" style="margin:.6rem 0">Atualizar prévia da capa</button>
                 <img id="ytPublishCoverPreview" alt="Capa definida para a publicação" style="display:none;width:100%;max-width:480px;aspect-ratio:16/9;object-fit:contain;border-radius:12px">
@@ -3012,7 +3021,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                 <p id="ytPublishMessage" class="compact-note" role="status"></p>
 
                 </details>
-                <details class="yt-panel"><summary>Histórico de publicações</summary><div id="ytPublishJobs"></div></details>
+                <details class="yt-panel"><summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-clock"></use></svg> Histórico de publicações</summary><div id="ytPublishJobs"></div></details>
                 <p class="compact-note">Projetos de API sem auditoria podem ficar restritos a vídeos privados. Capas personalizadas dependem da permissão do canal.</p>
             </div>
             </details>
@@ -3020,7 +3029,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
             <!-- Gerenciador de Modelos de reconhecimento -->
             <details class="card settings-panel" id="modelManagerSection">
                 <summary id="modelManagerSectionToggle" class="settings-panel-summary" aria-expanded="false" aria-controls="modelManagerSectionBody">
-                    <span class="settings-panel-heading"><span class="card-title">Modelos de reconhecimento</span><span class="settings-panel-trigger"><span data-panel-label data-closed-label="Abrir ajustes">Abrir ajustes</span><span class="settings-panel-chevron" aria-hidden="true"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-chevron-down"></use></svg></span></span></span>
+                    <span class="settings-panel-heading"><span class="card-title"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-whisper"></use></svg> Modelos de reconhecimento</span><span class="settings-panel-trigger"><span data-panel-label data-closed-label="Abrir ajustes">Abrir ajustes</span></span></span>
                     <span id="modelManagerSectionOverview" class="settings-panel-overview">Instale e acompanhe os modelos Whisper disponíveis.</span>
                 </summary>
                 <div id="modelManagerSectionBody" class="settings-panel-body">
@@ -3034,7 +3043,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
 
             <details class="card settings-panel" id="youtubeToolsSection">
                 <summary id="youtubeToolsSectionToggle" class="settings-panel-summary" aria-expanded="false" aria-controls="youtubeToolsSectionBody">
-                    <span class="settings-panel-heading"><span class="card-title">Downloads do YouTube</span><span class="settings-panel-trigger"><span data-panel-label data-closed-label="Abrir ajustes">Abrir ajustes</span><span class="settings-panel-chevron" aria-hidden="true"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-chevron-down"></use></svg></span></span></span>
+                    <span class="settings-panel-heading"><span class="card-title"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-download"></use></svg> Downloads do YouTube</span><span class="settings-panel-trigger"><span data-panel-label data-closed-label="Abrir ajustes">Abrir ajustes</span></span></span>
                     <span id="youtubeToolsSectionOverview" class="settings-panel-overview">Teste links, renove a sessão e atualize o mecanismo.</span>
                 </summary>
                 <div id="youtubeToolsSectionBody" class="settings-panel-body"><div class="settings-panel-actions"><button type="button" id="btnUpdateYoutubeTools" class="btn-secondary"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-refresh"></use></svg> Atualizar mecanismo</button></div>
@@ -3042,7 +3051,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                 <p id="youtubeSessionStatus" class="yt-status" role="status">Verificando sessão de downloads…</p>
                 <label for="youtubeTestUrl" class="label">Link do vídeo para testar</label><input id="youtubeTestUrl" type="url" class="input-text" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off" inputmode="url">
                 <button type="button" id="btnTestYoutubeAccess" class="btn-primary">Testar link</button>
-                <details id="youtubeCookiesGuide" class="yt-defaults"><summary>Renovar sessão de downloads pelo celular</summary>
+                <details id="youtubeCookiesGuide" class="yt-defaults"><summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-download"></use></svg> Renovar sessão de downloads pelo celular</summary>
                     <ol class="youtube-auth-steps">
                         <li>No <strong>Firefox para Android</strong>, instale a extensão <a href="https://addons.mozilla.org/pt-BR/android/addon/cookies-txt/" target="_blank" rel="noopener noreferrer">cookies.txt</a>. Em suas permissões, permita funcionar em navegação privativa.</li>
                         <li>Abra uma aba privativa, entre no YouTube e faça login. Na mesma aba, acesse <a href="https://www.youtube.com/robots.txt" target="_blank" rel="noopener noreferrer">youtube.com/robots.txt</a>.</li>
@@ -3050,7 +3059,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                     </ol>
                     <p class="compact-note">O arquivo dá acesso à sessão; mantenha-o privado. O servidor guarda apenas os cookies do YouTube e Google. Não precisa informar sua senha aqui. <a href="https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies" target="_blank" rel="noopener noreferrer">Instruções do mecanismo de download</a>.</p>
                     <label for="youtubeCookiesFile" class="label">Arquivo cookies.txt (até 512 KB)</label><input id="youtubeCookiesFile" type="file" accept=".txt,text/plain" class="input-text">
-                    <details><summary>Colar o conteúdo do arquivo</summary><label for="youtubeCookiesText" class="label">Cookies no formato Netscape</label><textarea id="youtubeCookiesText" class="input-text" rows="5" maxlength="524288" autocapitalize="none" autocomplete="off" spellcheck="false"></textarea></details>
+                    <details><summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-edit"></use></svg> Colar o conteúdo do arquivo</summary><label for="youtubeCookiesText" class="label">Cookies no formato Netscape</label><textarea id="youtubeCookiesText" class="input-text" rows="5" maxlength="524288" autocapitalize="none" autocomplete="off" spellcheck="false"></textarea></details>
                     <div class="yt-actions"><button type="button" id="btnSaveYoutubeCookies" class="btn-primary">Salvar sessão</button><button type="button" id="btnClearYoutubeCookies" class="btn-secondary">Remover sessão de downloads</button></div>
                 </details>
                 <p id="youtubeAccessMessage" class="yt-status" role="status" aria-live="polite" hidden></p>
@@ -3071,7 +3080,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
 
             <details class="card settings-panel" id="subtitleModeSettingsSection" style="display:none;">
                 <summary id="btnToggleSubtitleSettings" class="settings-panel-summary" aria-expanded="false" aria-controls="subtitleModeSettingsBody">
-                    <span class="settings-panel-heading"><span class="card-title">Legendas dos vídeos</span><span class="settings-panel-trigger"><span data-panel-label data-closed-label="Personalizar legendas">Personalizar legendas</span><span class="settings-panel-chevron" aria-hidden="true"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-chevron-down"></use></svg></span></span></span>
+                    <span class="settings-panel-heading"><span class="card-title"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-captions"></use></svg> Legendas dos vídeos</span><span class="settings-panel-trigger"><span data-panel-label data-closed-label="Personalizar legendas">Personalizar legendas</span></span></span>
                     <span id="subtitleModeSettingsSectionOverview" class="settings-panel-overview">Aparência, idioma e fundo do modo Legendar vídeo.</span><span id="subtitleSettingsSummary" class="subtitle-settings-summary" aria-label="Padrões salvos da legendagem"></span>
                 </summary>
 
@@ -3128,7 +3137,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
 
             <details class="card settings-panel" id="translationToolsSection" style="display: none;">
                 <summary id="translationToolsSectionToggle" class="settings-panel-summary" aria-expanded="false" aria-controls="translationToolsSectionBody">
-                    <span class="settings-panel-heading"><span class="card-title">Tradução das legendas</span><span class="settings-panel-trigger"><span data-panel-label data-closed-label="Abrir ajustes">Abrir ajustes</span><span class="settings-panel-chevron" aria-hidden="true"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-chevron-down"></use></svg></span></span></span>
+                    <span class="settings-panel-heading"><span class="card-title"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-globe"></use></svg> Tradução das legendas</span><span class="settings-panel-trigger"><span data-panel-label data-closed-label="Abrir ajustes">Abrir ajustes</span></span></span>
                     <span id="translationToolsSectionOverview" class="settings-panel-overview">Conexão e idiomas do LibreTranslate.</span>
                 </summary>
                 <div id="translationToolsSectionBody" class="settings-panel-body">
@@ -3149,7 +3158,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
 
             <details class="card settings-panel" id="karaokeVisualSettingsSection" style="display:none;">
                 <summary class="settings-panel-summary" aria-expanded="false" aria-controls="karaokeVisualSettingsBody">
-                    <span class="settings-panel-heading"><span class="card-title">Animação e instrumental</span><span class="settings-panel-trigger"><span data-panel-label data-closed-label="Abrir ajustes">Abrir ajustes</span><span class="settings-panel-chevron" aria-hidden="true"><svg class="sal0-icon" viewBox="0 0 24 24"><use href="#sal0-chevron-down"></use></svg></span></span></span>
+                    <span class="settings-panel-heading"><span class="card-title"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-palette"></use></svg> Animação e instrumental</span><span class="settings-panel-trigger"><span data-panel-label data-closed-label="Abrir ajustes">Abrir ajustes</span></span></span>
                     <span class="settings-panel-overview">Cinco animações para a letra e quatro estilos para as pausas.</span>
                 </summary>
                 <div id="karaokeVisualSettingsBody" class="settings-panel-body">
@@ -3171,7 +3180,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
 
             <details class="card settings-panel" id="easyModeSettingsSection">
                 <summary id="easyModeSettingsSectionToggle" class="settings-panel-summary" aria-expanded="false" aria-controls="easyModeSettingsSectionBody">
-                    <span class="settings-panel-heading"><span class="card-title">Padrões do Modo Rápido</span><span class="settings-panel-trigger"><span data-panel-label data-closed-label="Abrir ajustes">Abrir ajustes</span><span class="settings-panel-chevron" aria-hidden="true"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-chevron-down"></use></svg></span></span></span>
+                    <span class="settings-panel-heading"><span class="card-title"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-bolt"></use></svg> Padrões do Modo Rápido</span><span class="settings-panel-trigger"><span data-panel-label data-closed-label="Abrir ajustes">Abrir ajustes</span></span></span>
                     <span id="easyModeSettingsSectionOverview" class="settings-panel-overview">Reconhecimento, visual e resultado para novas criações.</span>
                 </summary>
                 <div id="easyModeSettingsSectionBody" class="settings-panel-body"><div class="settings-panel-actions"><button type="button" id="btnResetEasyModeDefaults" class="btn-secondary"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-undo"></use></svg> Restaurar padrão</button></div>
@@ -3233,7 +3242,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
             <!-- Credenciais do Telegram -->
             <details class="card settings-panel" id="telegramSection">
                 <summary id="telegramSectionToggle" class="settings-panel-summary" aria-expanded="false" aria-controls="telegramSectionBody">
-                    <span class="settings-panel-heading"><span class="card-title">Meu bot do Telegram</span><span class="settings-panel-trigger"><span data-panel-label data-closed-label="Abrir ajustes">Abrir ajustes</span><span class="settings-panel-chevron" aria-hidden="true"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-chevron-down"></use></svg></span></span></span>
+                    <span class="settings-panel-heading"><span class="card-title"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-upload"></use></svg> Meu bot do Telegram</span><span class="settings-panel-trigger"><span data-panel-label data-closed-label="Abrir ajustes">Abrir ajustes</span></span></span>
                     <span id="telegramSectionOverview" class="settings-panel-overview">Configuração, conexão e confirmação dos envios.</span>
                 </summary>
                 <div id="telegramSectionBody" class="settings-panel-body"><div class="settings-panel-actions"><button type="button" id="btnEditTelegram" class="btn-secondary"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-edit"></use></svg> Editar</button></div>
@@ -3253,7 +3262,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                         <span class="label">Telegram Chat ID</span>
                         <input type="text" id="telegramChatIdInput" placeholder="Ex: 987654321" class="input-text">
                     </div>
-                    <details class="telegram-options" style="grid-column:1 / -1;"><summary>Editar mensagens e textos padrão por modo</summary><div id="telegram-preferences"></div></details>
+                    <details class="telegram-options" style="grid-column:1 / -1;"><summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-edit"></use></svg> Editar mensagens e textos padrão por modo</summary><div id="telegram-preferences"></div></details>
                     <div style="grid-column: 1 / -1;">
                         <button type="button" id="btnSaveTelegram" class="btn-primary"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-save"></use></svg> Salvar Telegram</button>
                     </div>
@@ -3269,7 +3278,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
             </details>
 
             <details class="card settings-panel" id="resultCacheSection">
-                <summary class="settings-panel-summary" aria-expanded="false" aria-controls="resultCacheSectionBody"><span class="settings-panel-heading"><span class="card-title">Projetos dos resultados</span><span class="settings-panel-trigger"><span data-panel-label data-closed-label="Editar opções">Editar opções</span></span></span><span class="settings-panel-overview">Cache individual para voltar à edição de cada vídeo.</span></summary>
+                <summary class="settings-panel-summary" aria-expanded="false" aria-controls="resultCacheSectionBody"><span class="settings-panel-heading"><span class="card-title"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-folder"></use></svg> Projetos dos resultados</span><span class="settings-panel-trigger"><span data-panel-label data-closed-label="Editar opções">Editar opções</span></span></span><span class="settings-panel-overview">Cache individual para voltar à edição de cada vídeo.</span></summary>
                 <div class="settings-panel-body" id="resultCacheSectionBody"><label class="checkbox-group"><input type="checkbox" id="keepIndividualResults" checked> Guardar um projeto individual por vídeo</label>
                 <p class="compact-note">Mantém mídia original, letra, tempos, ajustes e checkpoints até excluir o vídeo do resultado. Começar outra fila ou limpar a lista não apaga esses projetos. Resultados antigos dependem de o cache original ainda existir.</p>
                 <button type="button" id="saveResultCache" class="btn-primary">Salvar opção</button><p id="resultCacheFeedback" class="compact-note" role="status"></p></div>
@@ -3278,7 +3287,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
             <!-- IP Externo / Acesso Remoto -->
             <details class="card settings-panel" id="externalUrlSection">
                 <summary id="externalUrlSectionToggle" class="settings-panel-summary" aria-expanded="false" aria-controls="externalUrlSectionBody">
-                    <span class="settings-panel-heading"><span class="card-title">Acesso externo</span><span class="settings-panel-trigger"><span data-panel-label data-closed-label="Abrir ajustes">Abrir ajustes</span><span class="settings-panel-chevron" aria-hidden="true"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-chevron-down"></use></svg></span></span></span>
+                    <span class="settings-panel-heading"><span class="card-title"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-globe"></use></svg> Acesso externo</span><span class="settings-panel-trigger"><span data-panel-label data-closed-label="Abrir ajustes">Abrir ajustes</span></span></span>
                     <span id="externalUrlSectionOverview" class="settings-panel-overview">Endereço usado nos links de download enviados ao Telegram.</span>
                 </summary>
                 <div id="externalUrlSectionBody" class="settings-panel-body"><div class="settings-panel-actions"><button type="button" id="btnEditExternalUrl" class="btn-secondary"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-edit"></use></svg> Editar</button></div>
@@ -3304,7 +3313,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
             <!-- Gerenciamento de Usuários -->
             <details class="card settings-panel" id="userManagementSection">
                 <summary id="userManagementSectionToggle" class="settings-panel-summary" aria-expanded="false" aria-controls="userManagementSectionBody">
-                    <span class="settings-panel-heading"><span class="card-title">Contas e permissões</span><span class="settings-panel-trigger"><span data-panel-label data-closed-label="Abrir ajustes">Abrir ajustes</span><span class="settings-panel-chevron" aria-hidden="true"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-chevron-down"></use></svg></span></span></span>
+                    <span class="settings-panel-heading"><span class="card-title"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-users"></use></svg> Contas e permissões</span><span class="settings-panel-trigger"><span data-panel-label data-closed-label="Abrir ajustes">Abrir ajustes</span></span></span>
                     <span id="userManagementSectionOverview" class="settings-panel-overview">Adicione contas e gerencie quem usa o servidor.</span>
                 </summary>
                 <div id="userManagementSectionBody" class="settings-panel-body">
@@ -3339,7 +3348,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
             <!-- Logs e Diagnóstico do Sistema -->
             <details class="card settings-panel" id="logsSection">
                 <summary id="logsSectionToggle" class="settings-panel-summary" aria-expanded="false" aria-controls="logsSectionBody">
-                    <span class="settings-panel-heading"><span class="card-title">Diagnóstico do servidor</span><span class="settings-panel-trigger"><span data-panel-label data-closed-label="Abrir ajustes">Abrir ajustes</span><span class="settings-panel-chevron" aria-hidden="true"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-chevron-down"></use></svg></span></span></span>
+                    <span class="settings-panel-heading"><span class="card-title"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-logs"></use></svg> Diagnóstico do servidor</span><span class="settings-panel-trigger"><span data-panel-label data-closed-label="Abrir ajustes">Abrir ajustes</span></span></span>
                     <span id="logsSectionOverview" class="settings-panel-overview">Baixe um relatório com o estado e os registros atuais.</span>
                 </summary>
                 <div id="logsSectionBody" class="settings-panel-body"><div class="settings-panel-actions"><button type="button" id="btnDownloadLogs" class="btn-secondary"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-download"></use></svg> Logs atuais</button></div>
@@ -3450,17 +3459,17 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
             </div>
             <p class="compact-note">Escolha um tutorial abaixo. O processamento acontece no servidor; você pode acompanhar pelo PC ou pelo Android.</p>
             <details open>
-                <summary>1. Criar o primeiro karaokê</summary>
+                <summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-music"></use></svg> 1. Criar o primeiro karaokê</summary>
                 <ol>
                     <li>Na aba <strong>Criar</strong>, escolha <strong>Rápido</strong>. Durante outro trabalho, toque antes em <strong>Adicionar novo processo</strong>.</li>
                     <li>Busque no YouTube e escolha uma miniatura, cole um link, selecione um áudio/vídeo ou use a Biblioteca. Use apenas mídias que você tem autorização para processar.</li>
-                    <li>Escolha o fundo: <strong>Surpresa</strong>, vídeo original, arquivo, Biblioteca ou link. No fundo surpresa, vale a coleção configurada pelo administrador.</li>
+                    <li>Se quiser, abra <strong>Letra-guia desta mídia</strong> para conferir a letra. Em <strong>Personalizar</strong>, escolha o fundo e ajuste a publicação, a playlist e o título do YouTube quando disponíveis.</li>
                     <li>Toque em <strong>Criar meu karaokê</strong>. O perfil global define transcrição, legenda e visual.</li>
                     <li>Acompanhe o progresso em <strong>Criar</strong>. Ao concluir, visualize ou baixe o MP4; a cópia fica em <strong>Biblioteca → Resultados</strong>.</li>
                 </ol>
             </details>
             <details>
-                <summary>2. Ajustar o karaokê no modo Detalhado</summary>
+                <summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-settings"></use></svg> 2. Ajustar o karaokê no modo Detalhado</summary>
                 <ol>
                     <li>Escolha <strong>Detalhado</strong>, a mídia, o perfil da voz e o modelo Whisper.</li>
                     <li>Abra <strong>Letra</strong> para buscar ou colar uma letra-guia. O texto manual tem prioridade; se não houver letra, a transcrição usa o Whisper.</li>
@@ -3472,7 +3481,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                 </ol>
             </details>
             <details>
-                <summary>3. Legendar vídeos com Whisper</summary>
+                <summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-captions"></use></svg> 3. Legendar vídeos com Whisper</summary>
                 <ol>
                     <li>Escolha <strong>Legendar vídeo</strong> e envie áudio/vídeo, cole um link, busque no YouTube ou escolha um original da Biblioteca.</li>
                     <li>Como administrador, configure <strong>Ajustes → Tradução das legendas</strong>: salve o endereço e a chave opcional, depois toque em <strong>Testar e atualizar idiomas</strong>.</li>
@@ -3483,7 +3492,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                 <p>Este modo usa o áudio original completo e o Whisper para reconhecer a fala. Sempre cria MP4 com legendas embutidas: vídeos mantêm sua imagem; áudios usam o fundo padrão. Em <strong>Ajustes → Legendas dos vídeos → Personalizar legendas</strong>, o administrador configura estilo e fundo e escolhe a legenda embutida. O padrão usa a tradução disponível; sem tradução, usa o original. Os SRTs mantêm os tempos das falas, sem preencher silêncios.</p>
             </details>
             <details>
-                <summary>4. Adicionar e organizar a fila</summary>
+                <summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-queue"></use></svg> 4. Adicionar e organizar a fila</summary>
                 <ol>
                     <li>Toque em <strong>Adicionar novo processo</strong> para abrir os três modos e preparar o próximo trabalho com suas próprias opções.</li>
                     <li>Use arquivos, links ou Biblioteca. Vários arquivos usam os ajustes do envio; cada guia pertence somente à mídia indicada no editor. Salvar ou limpar não altera os itens já na fila. Você também pode baixar fundos enquanto outro item processa.</li>
@@ -3494,7 +3503,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                 <p>Qualquer perfil pode adicionar tarefas enquanto outro processa. O limite é de 25 trabalhos ativos por perfil. Só o administrador altera a ordem. Cada usuário vê seus itens e recebe apenas suas notificações e resultados; o administrador acompanha todos. A fila não é histórico.</p>
             </details>
             <details>
-                <summary>5. Entender o progresso e pausar para atualizar</summary>
+                <summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-clock"></use></svg> 5. Entender o progresso e pausar para atualizar</summary>
                 <p>O número maior e a barra representam o <strong>total do processo</strong>. O texto menor informa o avanço da <strong>etapa atual</strong>. Percentual não é uma previsão exata do tempo restante; CPU, modelo e duração da mídia influenciam a velocidade.</p>
                 <ol>
                     <li>Como administrador, toque em <strong>Pausar ao concluir etapa</strong>, junto da fila.</li>
@@ -3504,7 +3513,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                 <p>Etapas concluídas podem ser reutilizadas. Reiniciar antes da confirmação pode perder o trabalho da etapa em andamento. A pausa de manutenção é diferente da revisão de legendas.</p>
             </details>
             <details>
-                <summary>6. Revisar, visualizar e baixar</summary>
+                <summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-preview"></use></svg> 6. Revisar, visualizar e baixar</summary>
                 <ol>
                     <li>Ative a revisão antes de enviar o processo.</li>
                     <li>Arraste a barra de reprodução para localizar o verso. Toque em uma linha para ouvir o trecho. Ao rolar a lista manualmente, marque <strong>Seguir reprodução</strong> para voltar ao trecho em execução.</li>
@@ -3519,7 +3528,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                 <p>Novos vídeos começam com uma capa silenciosa de três segundos, separada do conteúdo. Depois, imagem, áudio e legendas começam juntos, mantendo a sincronia. As miniaturas são independentes; vídeos antigos não são reeditados. Ao refazer pelo cache, a revisão e o vídeo são gerados novamente; ao retomar uma pausa, as etapas já concluídas são preservadas.</p>
             </details>
             <details>
-                <summary>7. Receber resultados no Telegram</summary>
+                <summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-play"></use></svg> 7. Receber resultados no Telegram</summary>
                 <ol>
                     <li>Crie um bot pelo <strong>@BotFather</strong> e inicie uma conversa com o bot, ou adicione-o ao grupo desejado.</li>
                     <li>Em <strong>Ajustes → Telegram → Editar</strong>, informe o token do bot e o Chat ID do destino. Salve. Use <strong>Verificar conexão</strong> para consultar o bot e o destino, ou <strong>Enviar mensagem de teste</strong> para confirmar a entrega sem criar um vídeo. Em grupos, permita mensagens e vídeos.</li>
@@ -3528,7 +3537,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                 <p>O servidor envia o MP4. Na legendagem SRT, envia somente uma cópia compactada, com os links dos SRTs e do vídeo completo na própria mensagem. No karaokê, compacta quando necessário; o original permanece na Biblioteca. A fila aguarda a tentativa de entrega terminar. Limites e falhas do Telegram podem impedir o anexo; nesse caso, use os links disponíveis. Proteja tokens e links.</p>
             </details>
             <details>
-                <summary>8. Configurar o aplicativo Android</summary>
+                <summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-karaoke"></use></svg> 8. Configurar o aplicativo Android</summary>
                 <ol>
                     <li>Toque em <strong>Configurações do app</strong>, na faixa inferior do APK. O botão funciona mesmo sem conexão com o servidor.</li>
                     <li>Revise o nome da rede Wi-Fi, o endereço local e o externo. Se usar apenas uma rede, pode repetir o endereço local nos dois campos.</li>
@@ -3537,7 +3546,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                 <p>São configurações deste aparelho. A aba <strong>Ajustes</strong> da página configura recursos do servidor. Abrir as configurações fecha a página e descarta formulários ainda não enviados; os processos já aceitos continuam no servidor. A leitura do nome do Wi-Fi pode exigir permissão de localização.</p>
             </details>
             <details>
-                <summary>9. Administrar e resolver problemas</summary>
+                <summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-admin"></use></svg> 9. Administrar e resolver problemas</summary>
                 <ul>
                     <li><strong>Modelos de reconhecimento:</strong> o administrador instala modelos em Ajustes. Os modelos baixados ficam disponíveis para as contas.</li>
                     <li><strong>Padrões do Modo Rápido:</strong> configure transcrição, visual, revisão e coleção de fundos; salve ao terminar.</li>
@@ -3550,7 +3559,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                 </ul>
             </details>
             <details>
-                <summary>10. Conectar e publicar no YouTube</summary>
+                <summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-upload"></use></svg> 10. Conectar e publicar no YouTube</summary>
                 <ol>
                     <li>Em <strong>Ajustes → Canal e publicação no YouTube → Conexão do canal</strong>, configure uma vez uma credencial Google do tipo <strong>TVs e dispositivos com entrada limitada</strong>, pelo navegador do celular. Ative a YouTube Data API v3 no mesmo projeto.</li>
                     <li>Toque em <strong>Reconectar canal pelo celular</strong>, copie o código e abra <strong>google.com/device</strong> no navegador. Escolha sua conta e permita o acesso. Volte ao app e confira o nome do canal. Funciona pela rede local ou externa; não precisa de um PC ou retorno HTTPS. Projetos em Teste podem exigir nova aprovação em sete dias.</li>
@@ -3560,7 +3569,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                 </ol>
                 <p>A API tem cota gratuita e pode limitar projetos sem auditoria a vídeos privados. Guarde a autorização como uma senha. Backing vocals e vídeo do modo SRT mostram porcentagem da etapa e avisam o avanço no Telegram; o LibreTranslate informa apenas início e término.</p>
             </details>
-            <p class="compact-note">Versão do servidor: 12.8.4. A transcrição é local; fontes, modelos e integrações podem acessar serviços externos. Use conteúdo autorizado.</p>
+            <p class="compact-note">Versão do servidor: 12.8.5. A transcrição é local. Fontes, modelos e integrações podem acessar serviços externos. Use conteúdo autorizado.</p>
             <p class="compact-note">Use o servidor pela rede local ou VPN. A busca/importação do YouTube não concede direitos sobre a mídia. OAuth autoriza o acesso ao canal, não o uso de músicas. Confira as permissões do conteúdo e os termos do YouTube antes de importar ou publicar. Não listado permite acesso a quem tiver o link; resultados SRT nunca vão ao YouTube.</p>
             <p class="compact-note"><a href="https://www.youtube.com/static?template=terms" target="_blank" rel="noopener noreferrer">Termos do YouTube</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Privacidade do Google</a> · <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">Revogar acesso ao canal</a></p>
         </div>
@@ -3760,11 +3769,11 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
             advancedButton?.setAttribute('aria-selected', String(mode === 'advanced'));
             subtitleButton?.setAttribute('aria-selected', String(mode === 'subtitle'));
             const panel = document.getElementById('lyricsCard');
-            const action = document.querySelector('.quick-create-action');
+            const options = document.getElementById('easyMoreOptions');
             const home = document.getElementById('lyricsPanelHome');
             // Moving a focused subtree closes the mobile keyboard, even when
             // it is inserted back into the same place. Polling must be idempotent.
-            if (panel && mode === 'easy' && action && action.previousElementSibling !== panel) action.before(panel);
+            if (panel && mode === 'easy' && options && options.previousElementSibling !== panel) options.before(panel);
             else if (panel && mode !== 'easy' && home && home.nextElementSibling !== panel) home.after(panel);
             if (modeChanged) window.onLyricSourceChange?.();
         }
@@ -4134,7 +4143,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
             if (!status) return;
             const input = document.getElementById('easyYoutubeUrl');
             const files = document.getElementById('easyAudioFile')?.files || [];
-            const title = easyAudioMode === 'youtube' ? (input?.value.trim() ? input.dataset.youtubeTitle || 'Vídeo do YouTube selecionado' : '')
+            const title = easyAudioMode === 'youtube' ? (input?.value.trim() ? input.dataset.youtubeTitle || 'Link do YouTube' : '')
                 : easyAudioMode === 'upload' ? (files.length ? files[0].name + (files.length > 1 ? ` e mais ${files.length - 1}` : '') : '')
                 : (document.getElementById('easyLibraryAudio')?.value ? selectedOptionText('easyLibraryAudio') : '');
             status.textContent = window.cachedRevisionId ? 'Música em cache: ' + window.cachedRevisionTitle : title ? 'Música escolhida: ' + title : 'Escolha uma música para continuar.';
@@ -4146,7 +4155,10 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
         }
         function quickValidation(message, field) {
             document.getElementById('easyValidationMessage').textContent = message;
-            document.getElementById(field)?.focus();
+            const input = document.getElementById(field);
+            const options = input?.closest('details');
+            if (options) options.open = true;
+            input?.focus();
         }
         function setEasyBackgroundType(type) {
             const input = document.getElementById('easyBackgroundType');
@@ -4312,7 +4324,10 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                 badge.style.display = 'none';
                 badge.classList.remove('is-error');
                 text.textContent = '';
-                if (input) delete input.dataset.youtubeTitle;
+                if (input) {
+                    delete input.dataset.youtubeTitle;
+                    delete input.dataset.youtubeTitleUrl;
+                }
                 return;
             }
             badge.style.display = 'flex';
@@ -4333,14 +4348,23 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                     setYoutubeIdentification(input, badge, text, '');
                     return;
                 }
+                if (input.dataset.youtubeTitleUrl === url && input.dataset.youtubeTitle) {
+                    setYoutubeIdentification(input, badge, text, `Vídeo: ${input.dataset.youtubeTitle}`);
+                    if (inputId === 'easyYoutubeUrl') updateQuickSelection();
+                    return;
+                }
                 delete input.dataset.youtubeTitle;
+                delete input.dataset.youtubeTitleUrl;
+                if (inputId === 'easyYoutubeUrl') updateQuickSelection();
                 setYoutubeIdentification(input, badge, text, 'Identificando o vídeo...');
                 if (!/^https?:\/\//i.test(url)) return;
                 const timer = setTimeout(async () => {
                     try {
                         const metadata = await fetchYoutubeMetadata(url);
                         if (input.value.trim() !== url) return;
-                        input.dataset.youtubeTitle = metadata.title || '';
+                        if (!metadata.title) throw new Error('Título indisponível.');
+                        input.dataset.youtubeTitleUrl = url;
+                        input.dataset.youtubeTitle = metadata.title;
                         if (inputId === 'easyYoutubeUrl') updateQuickSelection();
                         setYoutubeIdentification(input, badge, text, `Vídeo: ${metadata.title}`);
                     } catch (error) {
@@ -4352,6 +4376,28 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
             };
             input.addEventListener('input', identify);
             input.addEventListener('change', identify);
+        }
+
+        async function youtubeSubmissionTitle(url) {
+            const input = document.getElementById(currentCreatorMode === 'easy' ? 'easyYoutubeUrl'
+                : currentCreatorMode === 'subtitle' ? 'subtitleYoutubeUrl' : 'youtubeUrl');
+            if (input?.dataset.youtubeTitleUrl === url && input.dataset.youtubeTitle) {
+                return input.dataset.youtubeTitle;
+            }
+            // A paste can be submitted before the identification timer fires. Reuse
+            // the metadata request and leave slow lookups to the server's queue.
+            let timer;
+            try {
+                const metadata = await Promise.race([
+                    fetchYoutubeMetadata(url),
+                    new Promise(resolve => { timer = setTimeout(resolve, 800); })
+                ]);
+                return metadata?.title || '';
+            } catch {
+                return '';
+            } finally {
+                clearTimeout(timer);
+            }
         }
 
         async function importYoutubeToLibrary(url, kind, onStatus = () => {}) {
@@ -4420,7 +4466,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
             if (easyMode) {
                 if (easyAudioMode === 'youtube') {
                     const input = document.getElementById('easyYoutubeUrl');
-                    title = input?.dataset.youtubeTitle || 'Vídeo do YouTube';
+                    title = input?.dataset.youtubeTitle || 'Identificando a música…';
                 } else if (easyAudioMode === 'library') {
                     title = selectedOptionText('easyLibraryAudio');
                 } else {
@@ -4440,7 +4486,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
             } else {
                 if (document.getElementById('btnAudioModeYoutube')?.classList.contains('active')) {
                     const input = document.getElementById('youtubeUrl');
-                    title = input?.dataset.youtubeTitle || 'Vídeo do YouTube';
+                    title = input?.dataset.youtubeTitle || 'Identificando a música…';
                 } else if (document.getElementById('btnAudioModeLibrary')?.classList.contains('active')) {
                     title = selectedOptionText('libraryAudioSelect');
                 } else title = document.getElementById('audioFile')?.files?.[0]?.name || 'Mídia em cache';
@@ -5165,17 +5211,17 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                 formData.delete('audio_file');
                 if (file) formData.set('audio_file', file, file.name);
                 applyCachedRevision(formData);
-                if (formData.get('youtube_url')) {
-                    const sourceInput = document.getElementById(currentCreatorMode === 'easy' ? 'easyYoutubeUrl'
-                        : currentCreatorMode === 'subtitle' ? 'subtitleYoutubeUrl' : 'youtubeUrl');
-                    formData.set('source_title', sourceInput?.dataset.youtubeTitle || 'Vídeo do YouTube');
-                }
                 if (!window.cachedRevisionId && formData.get('subtitle_only') !== 'true') window.attachLyricDraft?.(formData, file);
                 let result;
                 document.getElementById('creationLoadingDetail').textContent = submissions.length > 1
                     ? `Enviando arquivo ${index + 1} de ${submissions.length} e aguardando a confirmação do servidor…`
                     : 'Enviando e aguardando a confirmação do servidor…';
                 try {
+                    const sourceUrl = formData.get('youtube_url')?.trim();
+                    if (sourceUrl) {
+                        const title = await youtubeSubmissionTitle(sourceUrl);
+                        if (title) formData.set('source_title', title);
+                    }
                     result = await submitProcessWithConfirmation(formData);
                 } catch (cause) {
                     if (files.length) retainBatchFiles(inputId, files.slice(index));
@@ -5214,11 +5260,11 @@ function renderTelegramPreferences(cfg){
   master.append(enabled,document.createTextNode('Ativar as mensagens selecionadas'));wrap.append(master);
   const variables=document.createElement('p');variables.className='hint';variables.textContent='Texto simples. Variáveis: '+(cfg.notification_variables||[]).map(key=>'{'+key+'}').join(', ')+'. O campo vazio usa a mensagem padrão.';wrap.append(variables);
   for(const [mode,title] of cfg.notification_modes||[]){
-    const section=document.createElement('details');section.className='compact-details';const summary=document.createElement('summary');summary.textContent=title;section.append(summary);
+    const section=document.createElement('details');section.className='compact-details';const summary=document.createElement('summary');summary.innerHTML=sal0Icon('settings');summary.append(title);section.append(summary);
     for(const [event,label] of cfg.notification_events||[]){
       const row=document.createElement('div');row.className='option-group';
       const check=document.createElement('label');check.className='check';const input=document.createElement('input');input.type='checkbox';input.dataset.telegramMode=mode;input.dataset.telegramEvent=event;input.checked=!!policy.modes[mode]?.[event];check.append(input,document.createTextNode(label));row.append(check);
-      const edit=document.createElement('details');edit.className='compact-details';const heading=document.createElement('summary');heading.textContent='Editar texto padrão';const textarea=document.createElement('textarea');textarea.className='input-text';textarea.rows=4;textarea.maxLength=3500;textarea.dataset.telegramTextMode=mode;textarea.dataset.telegramTextEvent=event;textarea.dataset.default=cfg.notification_defaults?.[event]||'{mensagem}';textarea.value=policy.templates?.[mode]?.[event]||textarea.dataset.default;textarea.setAttribute('aria-label','Mensagem de '+label+' em '+title);edit.append(heading,textarea);row.append(edit);section.append(row);
+      const edit=document.createElement('details');edit.className='compact-details';const heading=document.createElement('summary');setUiText(heading,'[[sal0:edit]] Editar texto padrão');const textarea=document.createElement('textarea');textarea.className='input-text';textarea.rows=4;textarea.maxLength=3500;textarea.dataset.telegramTextMode=mode;textarea.dataset.telegramTextEvent=event;textarea.dataset.default=cfg.notification_defaults?.[event]||'{mensagem}';textarea.value=policy.templates?.[mode]?.[event]||textarea.dataset.default;textarea.setAttribute('aria-label','Mensagem de '+label+' em '+title);edit.append(heading,textarea);row.append(edit);section.append(row);
     }wrap.append(section);
   }
 }
@@ -6121,7 +6167,9 @@ function telegramPreferences(){
             const advancedContent = document.getElementById('advancedContent');
             if (btnToggleAdvanced && advancedContent) {
                 btnToggleAdvanced.onclick = () => {
-                    advancedContent.style.display = advancedContent.style.display === 'none' ? 'block' : 'none';
+                    const open = advancedContent.style.display === 'none';
+                    advancedContent.style.display = open ? 'block' : 'none';
+                    btnToggleAdvanced.setAttribute('aria-expanded', String(open));
                 };
             }
 
@@ -6556,7 +6604,7 @@ function telegramPreferences(){
             const lyricsText = document.getElementById('lyricsText');
             const lyricsBadge = document.getElementById('lyricsBadge');
             const lyricsMode = document.getElementById('lyricsMode');
-            const lyricsContent = document.getElementById('lyricsContent');
+            const lyricsCard = document.getElementById('lyricsCard');
             const btnToggleLyrics = document.getElementById('btnToggleLyrics');
             const lyricsSummary = document.getElementById('lyricsSummary');
             const appNotice = document.getElementById('appNotice');
@@ -6686,12 +6734,9 @@ function telegramPreferences(){
             btnSaveLyrics.disabled = !currentLyricSource();
             btnClearLyrics.disabled = !currentLyricSource();
 
-            function setLyricsPanel(open) {
-                if (!lyricsContent || !btnToggleLyrics) return;
-                lyricsContent.classList.toggle('open', open);
-                btnToggleLyrics.setAttribute('aria-expanded', String(open));
-                setUiText(btnToggleLyrics, open ? 'Fechar [[sal0:chevron-up]]' : 'Abrir [[sal0:chevron-down]]');
-            }
+            lyricsCard.addEventListener('toggle', () => {
+                btnToggleLyrics.setAttribute('aria-expanded', String(lyricsCard.open));
+            });
 
             function setLyricsSummary(txt) {
                 if (!lyricsSummary) return;
@@ -6707,10 +6752,6 @@ function telegramPreferences(){
                 appNotice.classList.toggle('error', isError);
                 appNotice.classList.add('show');
                 noticeTimer = setTimeout(() => appNotice.classList.remove('show'), 5200);
-            }
-
-            if (btnToggleLyrics) {
-                btnToggleLyrics.onclick = () => setLyricsPanel(!lyricsContent?.classList.contains('open'));
             }
 
             function updateLyricsBadge(txt) {
@@ -8490,6 +8531,7 @@ function telegramPreferences(){
                             choice.addEventListener('click', () => {
                                 if (!/^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/.test(video.url)) return;
                                 source.value = video.url;
+                                source.dataset.youtubeTitleUrl = video.url;
                                 source.dataset.youtubeTitle = video.title;
                                 source.dispatchEvent(new Event('focus'));
                                 source.dispatchEvent(new Event('input', { bubbles: true }));

@@ -13,7 +13,7 @@ import threading
 import time
 import unittest
 import uuid
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -27,6 +27,7 @@ ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT / 'app'))
 import queue_cache
 import queue_submissions
+import queue_titles
 import result_projects
 from processing_validation import validate_processing_options, validate_review_segments, canonical_review_segments
 from reprocess_cache import copy_reusable_inputs, youtube_identity
@@ -43,6 +44,11 @@ class QueueCacheTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name); self.user = {'username':'alice','role':'user'}
+        public_request = patch.object(queue_titles.requests, 'get')
+        self.oembed = public_request.start()
+        self.addCleanup(public_request.stop)
+        self.oembed.return_value.status_code = 200
+        self.oembed.return_value.json.return_value = {'title': 'Artista - Título identificado'}
         app=FastAPI()
         def user(): return dict(self.user)
         self.scope=dict(app=app, BaseModel=BaseModel, Depends=Depends, File=File, Form=Form, UploadFile=UploadFile,
@@ -50,6 +56,7 @@ class QueueCacheTests(unittest.TestCase):
             get_current_user=user, is_admin=lambda u:u.get('role')=='admin',
             library_request_user=lambda current, owner="": current, resolve_library_file=lambda user,section,filename: (str(Path(self.paths(user)["library"])/section/filename),user) if (Path(self.paths(user)["library"])/section/filename).is_file() else None, get_user_paths=self.paths, queue_cache=queue_cache, queue_submissions=queue_submissions, result_projects=result_projects, canonical_review_segments=canonical_review_segments,
             validate_processing_options=validate_processing_options,validate_review_segments=validate_review_segments,
+            queue_titles=queue_titles, probe_youtube_download_access=Mock(return_value={}),
             os=os,json=json,shutil=shutil,time=time,uuid=uuid,mimetypes=mimetypes,
             logger=logging.getLogger('queue-cache-tests'),
             threading=SimpleNamespace(Thread=ImmediateThread),
@@ -64,7 +71,7 @@ class QueueCacheTests(unittest.TestCase):
             SUBTITLE_MODE_FILE=str(self.root/'subtitles.json'),load_subtitle_settings=load_subtitle_settings,
             normalize_subtitle_settings=normalize_subtitle_settings, stage_subtitle_background=Mock(return_value=None),
             check_has_video=lambda p:str(p).endswith('.mp4'),get_random_default_background=lambda:None)
-        names={'get_process_submission','update_queued_source','save_processing_queue_unlocked','load_processing_queue','public_queue_job','enqueue_processing_job',
+        names={'finish_queue_title','resume_queue_title','get_process_submission','update_queued_source','save_processing_queue_unlocked','load_processing_queue','public_queue_job','enqueue_processing_job',
             'retire_queue_batch','ensure_processing_queue_capacity','active_queue_pipeline_for_user','cached_queue_job',
             'queue_cache_dir_for_user','remove_finished_queue_cache','get_processing_queue','remove_queued_job',
             'get_result_cache_settings','save_result_cache_settings','get_result_project','get_cache_info','get_cached_background','get_cached_audio','get_queue_cache','public_cached_queue_job','get_queue_cache_job','get_queue_cache_segments',
@@ -553,6 +560,101 @@ class QueueCacheTests(unittest.TestCase):
             finally:
                 legacy_lock.release()
 
+    def test_link_title_before_download_in_paused_queue_for_all_profiles(self):
+        self.scope['processing_queue_paused'] = True
+        self.scope['download_youtube'] = Mock(side_effect=AssertionError('No media download'))
+        for owner, role, source, key in [('alice', 'user', '', 'abcdefghijk'),
+                                         ('bob', 'admin', 'Vídeo do YouTube', '123456789ab')]:
+            self.user = {'username': owner, 'role': role}
+            title = owner + ' - Canção'
+            self.oembed.return_value.json.return_value = {'title': '  ' + title + '  '}
+            response = self.client.post('/api/process', data={
+                'youtube_url': f'https://youtu.be/{key}?si=test&list=ignored', 'source_title': source,
+                'youtube_title': 'Título de publicação independente'})
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(response.json()['title'], title)
+            self.assertEqual(self.oembed.call_args.kwargs['params']['url'], f'https://www.youtube.com/watch?v={key}')
+            job = self.queue[-1]
+            self.assertEqual((job['status'], job['process_summary']['title']), ('queued', title))
+            self.assertFalse(Path(job['pipeline']['input_audio_path']).exists())
+            cache = Path(job['pipeline']['cache_dir'])
+            self.assertEqual(json.loads((cache/'cache_meta.json').read_text())['original_filename'], title)
+        self.scope['download_youtube'].assert_not_called()
+        self.scope['probe_youtube_download_access'].assert_not_called()
+        self.scope['load_processing_queue']()
+        titles = lambda: [j['title'] for j in self.client.get('/api/queue').json()['jobs']]
+        self.assertEqual(titles(), ['alice - Canção', 'bob - Canção'])
+        self.user = {'username': 'alice', 'role': 'user'}
+        self.assertEqual(titles(), ['alice - Canção'])
+
+    def test_title_fallback_uses_metadata_if_embedding_is_disabled(self):
+        self.oembed.return_value.status_code = 403
+        probe = self.scope['probe_youtube_download_access']
+        probe.return_value = {'title': 'Versão ao vivo'}
+        result = self.client.post('/api/process', data={
+            'youtube_url': 'https://music.youtube.com/watch?v=abcdefghijk', 'source_title': 'Video do YouTube'})
+        self.assertEqual(result.json()['title'], 'Versão ao vivo')
+        probe.assert_called_once_with('https://www.youtube.com/watch?v=abcdefghijk')
+
+    def test_late_title_updates_the_same_record_after_another_enqueue(self):
+        pending = Future()
+        with patch.object(queue_titles._lookups, 'submit', return_value=pending):
+            response = self.client.post('/api/process', data={'youtube_url':'https://youtu.be/abcdefghijk',
+                'submission_id':'a'*32})
+        self.assertEqual(response.json()['title'], 'YouTube · abcdefghijk')
+        first = self.queue[0]
+        self.client.post('/api/process', data={'youtube_url':'https://youtu.be/123456789ab',
+            'source_title': 'Outra música'})
+        self.assertIsNot(first, self.queue[0])
+        pending.set_result('Primeira música')
+        self.assertEqual([item['title'] for item in self.queue], ['Primeira música', 'Outra música'])
+        self.assertEqual(self.client.get('/api/queue/submissions/'+'a'*32).json()['title'], 'Primeira música')
+        cache = Path(first['pipeline']['cache_dir'])
+        self.assertEqual(json.loads((cache/'cache_meta.json').read_text())['audio_filename'], 'Primeira música.mp4')
+        self.assertEqual(json.loads((self.root/'queue.json').read_text())[0]['process_summary']['title'], 'Primeira música')
+
+    def test_metadata_during_a_download_refreshes_the_right_summary_but_not_the_worker_file(self):
+        job = self.job('A', 'processing')
+        url = 'https://youtu.be/abcdefghijk'
+        job.update(title='YouTube · abcdefghijk')
+        job['pipeline']['youtube_url'] = url
+        cache = Path(job['pipeline']['cache_dir'])/'cache_meta.json'
+        previous = cache.read_bytes()
+        state = dict(status='processing', owner_username='alice', original_filename=job['title'],
+                     process_summary={'model': 'Whisper', 'title': job['title']})
+        self.scope.update(state=state, state_lock=threading.Lock())
+        self.scope['finish_queue_title']('A', url, 'Música em processamento')
+        self.assertEqual(state['process_summary'], {'model': 'Whisper', 'title': 'Música em processamento'})
+        self.assertEqual(state['original_filename'], job['title'])
+        self.assertEqual(cache.read_bytes(), previous)
+
+    def test_resume_titles_never_overwrites_a_download_or_a_removed_job(self):
+        url = 'https://youtu.be/abcdefghijk'
+        a, b, c = [self.job(key, 'queued') for key in 'ABC']
+        for job in [a, b, c]:
+            job.update(title='Vídeo do YouTube')
+            job['pipeline']['youtube_url'] = url
+        futures = [Future() for _ in range(3)]
+        with patch.object(queue_titles._lookups, 'submit', side_effect=futures):
+            for job in self.queue:
+                self.scope['resume_queue_title'](job)
+        self.scope['update_queued_source'](a['pipeline']['cache_dir'], a['pipeline']['input_audio_path'], 'Baixada')
+        self.client.delete('/api/queue/B')
+        for pending in futures:
+            pending.set_result('Nome recuperado')
+        self.assertEqual([job['title'] for job in self.queue], ['Baixada', 'Vídeo do YouTube', 'Nome recuperado'])
+        self.assertEqual([job['id'] for job in self.client.get('/api/queue').json()['jobs']], ['A', 'C'])
+
+    def test_unavailable_title_does_not_block_queue_or_create_a_duplicate(self):
+        self.oembed.side_effect = queue_titles.requests.Timeout()
+        self.scope['probe_youtube_download_access'].side_effect = ValueError('unavailable')
+        values = {'youtube_url': 'https://www.youtube.com/shorts/abcdefghijk', 'submission_id': 'c'*32}
+        for _ in range(2):
+            response = self.client.post('/api/process', data=values)
+            self.assertEqual(response.json()['title'], 'YouTube · abcdefghijk')
+        self.assertEqual(len(self.queue), 1)
+        self.oembed.assert_called_once()
+
     def test_youtube_submission_is_persisted_without_downloading_or_notifying(self):
         self.scope['download_youtube'] = Mock(side_effect=AssertionError('The request must not download'))
         self.scope['notify_targets'] = Mock(side_effect=AssertionError('The worker sends notifications'))
@@ -563,6 +665,7 @@ class QueueCacheTests(unittest.TestCase):
         job=self.queue[0];cache=Path(job['pipeline']['cache_dir'])
         self.assertEqual(response.json()['job_id'],job['id'])
         self.assertEqual(job['title'],'Artista - Música');self.assertEqual(job['status'],'queued')
+        self.oembed.assert_not_called()
         self.assertEqual(job['pipeline']['youtube_url'],'https://youtu.be/abcdefghijk')
         self.assertTrue(job['pipeline']['save_to_library'])
         self.assertFalse(Path(job['pipeline']['input_audio_path']).exists())

@@ -17,6 +17,7 @@ HTML = (ROOT / "app" / "templates" / "index.html").read_text(encoding="utf-8")
 MAIN = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
 sys.path.insert(0, str(ROOT / 'app'))
 import telegram_preferences
+import queue_titles
 from reprocess_cache import youtube_identity
 import process_manager
 
@@ -85,7 +86,7 @@ class QueuedYouTubePipelineTests(unittest.TestCase):
             persist_active_processing_seconds=lambda _,value:value,
             load_external_url_config=lambda:{},notify_targets=Mock(),telegram_notice=lambda *args:args,
             telegram_escape=str,update_state=update,update_process_summary=Mock(),
-            update_queued_source=Mock(),youtube_identity=youtube_identity,download_youtube=self.download,
+            update_queued_source=Mock(),queue_titles=queue_titles,youtube_identity=youtube_identity,download_youtube=self.download,
             run_subtitle_srt_pipeline=self.subtitle,StagePauseRequested=type('StagePauseRequested',(Exception,),{}))
         function=next(node for node in ast.parse(MAIN).body if isinstance(node,ast.FunctionDef) and node.name=='run_pipeline')
         exec(compile(ast.Module(body=[function],type_ignores=[]),'youtube-pipeline','exec'),self.scope)

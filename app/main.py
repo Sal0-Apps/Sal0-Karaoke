@@ -65,6 +65,7 @@ from backing_vocals import preserve_backing_vocals
 from processing_validation import validate_processing_options, validate_review_segments, canonical_review_segments
 import queue_cache
 import queue_submissions
+import queue_titles
 import result_projects
 import telegram_preferences
 from lyric_alignment import refine_lyrics, acoustic_baseline
@@ -1080,6 +1081,51 @@ def get_process_submission(submission_id: str, current_user: dict = Depends(get_
     return receipt
 
 
+def finish_queue_title(job_id, url, title):
+    """Resolve the current record again after I/O. Queue mutations copy job records."""
+    if not title:
+        return
+    with processing_queue_lock:
+        job = next((item for item in processing_queue if item.get("id") == job_id), None)
+        if not job or job.get("status") not in ACTIVE_QUEUE_STATUSES or job.get("cancel_requested"):
+            return
+        pipeline = job.get("pipeline") or {}
+        if pipeline.get("youtube_url") != url or queue_titles.known_title(job.get("title")):
+            return
+        old_title, old_summary = job.get("title"), job.get("process_summary")
+        job["title"] = title
+        job["process_summary"] = {**(old_summary or {}), "title": title}
+        try:
+            save_processing_queue_unlocked()
+        except OSError:
+            job["title"], job["process_summary"] = old_title, old_summary
+            logger.warning("Não foi possível gravar o título na fila.")
+            return
+        if job["status"] == "queued":
+            queue_titles.update_cache(pipeline, title)
+        else:
+            # The worker owns the cache as soon as it starts. Only refresh its
+            # visible summary while the same download still has the placeholder.
+            with state_lock:
+                if (state.get("owner_username") == job.get("owner_username")
+                        and state.get("original_filename") == old_title
+                        and state.get("status") == "processing"):
+                    state["original_filename"] = title
+                    state["process_summary"] = {**(state.get("process_summary") or {}), "title": title}
+
+
+def resume_queue_title(job):
+    """Also cover links queued before the upgrade or interrupted by a restart."""
+    url = (job.get("pipeline") or {}).get("youtube_url")
+    if not url or job.get("status") != "queued" or queue_titles.known_title(job.get("title")):
+        return
+    title, pending = queue_titles.prepare(url, "", probe_youtube_download_access, wait=0)
+    if pending:
+        pending.add_done_callback(lambda result: finish_queue_title(job["id"], url, result.result()))
+    else:
+        finish_queue_title(job["id"], url, title)
+
+
 def update_queued_source(cache_dir: str, input_audio_path: str, title: str):
     """Persist the downloaded media path and title so every retained revision can use them."""
     with processing_queue_lock:
@@ -1405,6 +1451,9 @@ def startup_event():
     with processing_queue_lock:
         load_processing_queue_control()
         load_processing_queue()
+        restored = list(processing_queue)
+    for job in restored:
+        resume_queue_title(job)
     start_processing_queue_worker()
 
 
@@ -4417,11 +4466,13 @@ def process_karaoke(
     if library_audio and library_audio.strip():
         youtube_url = None
 
+    pending_title = None
     # 2. Determinar se usaremos arquivos enviados, biblioteca, YouTube ou cache
     if youtube_url and youtube_url.strip():
         # Verificar se já baixamos essa exata URL no cache
         already_downloaded = False
-        orig_name = " ".join(str(source_title or "Vídeo do YouTube").split())[:200]
+        youtube_url = youtube_url.strip()
+        orig_name, pending_title = queue_titles.prepare(youtube_url, source_title, probe_youtube_download_access)
         input_audio_path = os.path.join(cache_dir, "original_input.mp4")
         if os.path.exists(cache_meta_file):
             try:
@@ -4656,6 +4707,10 @@ def process_karaoke(
         if not os.path.exists(input_audio_path) and youtube_identity(cached_meta.get("youtube_url")):
             # A failed or canceled transfer can be retried with its saved source URL.
             youtube_url = cached_meta["youtube_url"]
+            orig_name, pending_title = queue_titles.prepare(
+                youtube_url, (source_job or {}).get("title") or orig_name, probe_youtube_download_access)
+            cached_meta["original_filename"] = orig_name
+            cached_meta["audio_filename"] = orig_name + input_ext
         elif not os.path.exists(input_audio_path):
             raise HTTPException(
                 status_code=400,
@@ -4832,6 +4887,10 @@ def process_karaoke(
     except Exception:
         remove_finished_queue_cache(cache_dir)
         raise
+    if pending_title:
+        # Register only once the receipt is durable. A quick result can complete
+        # while the background, lyrics and queue snapshot are still being saved.
+        pending_title.add_done_callback(lambda result: finish_queue_title(job_id, youtube_url, result.result()))
     logger.info("Inclusão %s confirmada na fila: %s.", submission_id or "sem identificador", job_id)
     return {"status": "queued", "job_id": job_id, "position": position, "title": orig_name}
 
@@ -5579,7 +5638,8 @@ def run_pipeline(
                     input_audio_path, title = download_youtube(youtube_url, cache_dir,
                         progress_callback=report_download_progress, cancel_callback=pm.check_cancelled)
                     pm.check_cancelled()
-                    orig_name = title
+                    with state_lock:
+                        orig_name = queue_titles.known_title(title) or state.get("original_filename") or orig_name
                     update_state("processing", "Extracting audio", 15, original_filename=orig_name)
 
                     ext = os.path.splitext(input_audio_path)[1]

@@ -124,6 +124,8 @@ for (const match of HTML.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)) new F
   assert.equal(await page.locator('#easyYoutubePlaylist').isDisabled(),false);
   assert.equal(await page.locator('#easyYoutubePlaylist').inputValue(),'PL-profile');
   assert.equal(await page.locator('#easyYoutubeExtras').isChecked(),false);
+  assert(await page.locator('#easyYoutubePublication').isHidden());
+  await page.locator('#easyMoreOptions > summary').click();
   await page.locator('#easyYoutubeExtras').check();
   await page.locator('#easyYoutubeExtraList').getByLabel('Extras 1').check();
   await page.locator('#easyYoutubeExtraList').getByLabel('Extras 2').check();

@@ -67,6 +67,10 @@ const activeJob = () => ({id: 'active', status: 'processing', title: 'Música em
                 return fulfill({jobs, paused: queuePaused});
             }
             if (url.pathname === '/api/auth_status') return fulfill({status: 'authenticated', username: 'owner', role: 'admin'});
+            if (url.pathname === '/api/youtube/metadata') {
+                const link = request.postDataJSON().youtube_url;
+                return fulfill({title: link.includes('abcdefghijk') ? 'Artista - Música' : 'Outra faixa'});
+            }
             if (url.pathname === '/api/easy-mode') return fulfill({enabled: true, whisper_model: 'large-v3-turbo', font_size: 50, lyrics_mode: 'auto'});
             if (url.pathname === '/api/library') return fulfill({audio: [], backgrounds: [], history: [], videos: [], photos: []});
             if (url.pathname === '/api/profiles') return fulfill({});
@@ -240,8 +244,12 @@ const activeJob = () => ({id: 'active', status: 'processing', title: 'Música em
             await startNew(mode);
             if (mode === 'easy') await page.locator('[data-quick-source="youtube"]').click();
             if (mode === 'advanced') await page.locator('#btnAudioModeYoutube').click();
+            if (mode === 'easy') {
+                await page.locator('#'+input).fill('https://youtu.be/123456789ab');
+                await page.waitForFunction(() => document.getElementById('easyYoutubeUrl').dataset.youtubeTitle === 'Outra faixa');
+            }
+            // Paste and send without waiting for the identification badge.
             await page.locator('#'+input).fill('https://youtu.be/abcdefghijk');
-            await page.locator('#'+input).evaluate(input => {input.dataset.youtubeTitle='Artista - Música';});
             baseline=submissions.length;
             const jobCount=jobs.length;
             if (mode === 'subtitle') confirmationFailures=1;
@@ -249,7 +257,7 @@ const activeJob = () => ({id: 'active', status: 'processing', title: 'Música em
             await untilSubmitted(baseline + 1); await loadingVisible();
             assert(submissions[baseline].encoded, mode+' link must use regular form encoding');
             assert.equal(submissions[baseline].fields.youtube_url, 'https://youtu.be/abcdefghijk');
-            assert(submissions[baseline].fields.source_title, mode+' source title must be submitted');
+            assert.equal(submissions[baseline].fields.source_title, 'Artista - Música', mode+' must submit the current link title');
             await pending.shift()(200, undefined, failure);
             if (mode !== 'easy') {
                 await untilSubmitted(baseline + 2);

@@ -39,13 +39,13 @@ Use este modo quando quiser selecionar a música e aproveitar o perfil global pr
 
 1. Em **Criar**, escolha **Rápido**.
 2. Informe uma única fonte: busque uma música no YouTube e escolha a miniatura, cole uma URL, envie arquivo(s) ou escolha um original da Biblioteca. Buscar e colar link têm o mesmo destaque.
-3. Escolha o fundo, se desejar:
+3. Para conferir ou editar a letra, abra **Letra-guia desta mídia**. Logo abaixo, em **Personalizar (opcional)**, escolha o fundo se desejar.
    - **Surpresa:** usa a seleção/coleção configurada pelo administrador;
    - **Vídeo original:** reaproveita a imagem do clipe quando a entrada é vídeo;
    - **Escolher fundo:** envia uma imagem ou vídeo;
    - **Da Biblioteca:** usa um fundo já salvo;
    - **Link de fundo:** solicita outro vídeo como fundo.
-4. Confira os indicadores do perfil apresentado. Em **Personalizar**, ajuste fundo, vozes de apoio e sincronização, se desejar. A opção de publicação no YouTube aparece quando o canal está conectado; confira a playlist e marque somente se quiser enviar esse vídeo.
+4. Em **Personalizar**, confira o perfil, as vozes de apoio e a sincronização. Com o canal conectado, confira **Publicar no YouTube ao concluir**, a playlist e **Alterar título (opcional)**. Recolher o painel preserva suas escolhas. Desmarque a publicação se quiser guardar o vídeo apenas no servidor.
 5. Toque em **Criar meu karaokê** e acompanhe a aba Criar.
 6. Se o perfil exigir revisão, corrija as legendas quando o editor aparecer.
 7. Ao concluir, visualize ou baixe o resultado.
@@ -178,6 +178,8 @@ A revisão não é a pausa administrativa para reinício. Ao atualizar o servido
 3. A tela abre o formulário inicial e um aviso compacto sobre a tarefa atual. Escolha Rápido, Detalhado ou Legendar vídeo.
 4. Informe arquivo(s), link ou Biblioteca e configure o novo trabalho. **Voltar ao andamento** retorna à visualização da tarefa sem cancelar nada.
 5. Envie o formulário. A tela mostra **Adicionando à fila** enquanto o servidor recebe e confirma os itens. O acompanhamento e a contagem real da fila voltam somente após essa confirmação.
+
+Ao escolher uma música na busca, o título acompanha o link até a fila. Ao colar um link, o servidor pode consultar o nome sem baixar a mídia, mesmo com a fila pausada. Se o YouTube demorar, você verá o código do vídeo até a identificação. Se a consulta falhar, o download ou a próxima inicialização da fila pode recuperar o nome. O título escolhido para publicar no canal é independente.
 
 Atualizações do processo atual não fecham o formulário nem interrompem o carregamento. Se a tarefa terminar durante a inclusão, o aviso muda e você pode continuar. Cada envio conserva suas opções. Se selecionar vários arquivos no mesmo formulário, todos usam o modo e os ajustes daquele envio; a letra-guia é vinculada somente ao arquivo indicado no editor, e os demais buscam suas próprias guias; para misturar configurações, faça envios separados. Se um arquivo falhar, os já aceitos permanecem na fila e apenas os pendentes continuam selecionados para tentar novamente. O erro aparece junto ao formulário. A contagem de itens aguardando acompanha o estado atual da fila, sem uma mensagem fixa de sucesso acima do processo.
 

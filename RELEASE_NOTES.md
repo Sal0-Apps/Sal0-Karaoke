@@ -1,3 +1,9 @@
+## 12.8.5 — Personalização e títulos da fila
+
+- No modo Rápido, abra a letra-guia antes de Personalizar. As opções de publicação no YouTube, playlists e título ficam dentro de Personalizar.
+- Os painéis usam ícones e setas com a mesma cor do tema. Toque no cabeçalho inteiro para abrir ou recolher.
+- A fila preserva o título da busca para todos os perfis e identifica links colados sem baixar o vídeo. Se o YouTube demorar, o nome aparece assim que a consulta terminar.
+
 ## 12.8.4 — Edição de legendas e fila
 
 - Insira linhas antes ou depois de um verso, ou no ponto atual da reprodução. O editor acompanha a barra de tempo do vídeo ou do áudio.
