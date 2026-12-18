@@ -1,33 +1,31 @@
 # Sal0 Karaokê
 
-Aplicação auto-hospedada para criar vídeos de karaokê e legendas SRT a partir de áudios e vídeos fornecidos pelo usuário. O servidor realiza a extração de áudio, a separação de voz e instrumental, a transcrição com Whisper, a revisão, a tradução opcional e a renderização. O navegador do PC e o aplicativo Android acessam a mesma instalação e acompanham os mesmos trabalhos.
+<img src="app/templates/app-icon-v8.png" width="112" alt="Ícone Sal0 Karaokê">
 
-O processamento principal ocorre no servidor, inclusive em instalações que utilizam apenas CPU. O Android funciona como cliente: conecta-se por endereço local ou externo, envia arquivos, reproduz resultados e salva downloads no aparelho. Modelos, mídias, contas, perfis e fila são mantidos no volume persistente do servidor.
+**Produção local de karaokê, instrumentais e vídeos legendados.**
 
-O código original é software livre sob a [licença MIT](LICENSE). Dependências e materiais de terceiros possuem suas próprias licenças. O projeto recebe manutenção pontual, conforme disponibilidade, sem promessa de novas funcionalidades ou suporte contínuo.
+O Sal0 Karaokê é uma aplicação auto-hospedada que transforma áudios e vídeos em materiais prontos para cantar, ensaiar, estudar músicas ou acompanhar a fala com legendas. Reúne separação de voz e instrumental, reconhecimento de fala, sincronização da letra, edição de tempos e renderização em um único fluxo de trabalho acessível pela web e pelo cliente Android.
 
-O Sal0 Karaokê é destinado a uma instalação pessoal, acessada pela rede local ou por VPN, como ZeroTier. O repositório aberto disponibiliza o código e os pacotes; o projeto não opera um serviço público de processamento nem coleta centralmente as mídias das instalações. Não é necessário expor a porta do app à internet. O processamento principal é local, mas as integrações escolhidas podem se comunicar com serviços externos.
+O processamento multimídia e os modelos de IA são executados na própria instalação, inclusive em ambientes sem GPU. A interface organiza mídias, perfis, filas e resultados, permitindo enviar trabalhos por diferentes dispositivos e acompanhar a execução enquanto o servidor processa. Integrações opcionais com serviços externos ampliam a busca, importação, tradução, entrega e publicação dos resultados.
 
-Na **12.7.8**, a guia do karaokê é conferida por verso sem descartar os trechos confirmados por causa de uma falha isolada. Finais de verso recebem busca acústica mais ampla; refrões não podem voltar a uma ocorrência anterior, e a limpeza da voz separada preserva palavras já confirmadas na gravação. SRT e Legendar vídeo não passam por essa conferência adicional. [Detalhes e validação](docs/ATUALIZACAO_12_7_8.md).
+A aplicação foi pensada para instalações independentes via Docker. As contas e os arquivos permanecem na infraestrutura administrada por quem instala o software. O projeto disponibiliza código e imagens de distribuição, sem operar uma plataforma central de processamento. O tempo de geração e a precisão dependem dos modelos, da mídia e dos recursos disponíveis.
 
-Na **12.7.7**, a base de processamento permanece a **12.7.5**. A atualização se concentra na apresentação: troca de versos sem apagão, cinco animações para a letra, quatro estilos de instrumental, aviso personalizado, tamanho e contagem opcional. Nomes com caracteres CJK ganham fonte adequada na abertura. [Detalhes e validação](docs/ATUALIZACAO_12_7_7.md).
+## Para que serve
 
-Na **12.7.5**, links são enviados por formulário simples e novas músicas não esperam a cópia do cache anterior para entrar na fila. A primeira inclusão em fila vazia ou recém-excluída é verificada por navegador e servidor HTTP reais; falhas passam a mostrar a resposta HTTP e as etapas do pedido nos registros. [Detalhes e limites](docs/ATUALIZACAO_12_7_5.md).
+- **Produzir karaokês personalizados:** isolar o instrumental, manter vozes de apoio quando desejado, sincronizar versos com a gravação e ajustar a aparência do vídeo.
+- **Criar legendas para vídeos e áudios:** transcrever a fala, revisar o reconhecimento, salvar SRT e gerar um vídeo com as legendas embutidas.
+- **Preparar materiais de ensaio e estudo:** reutilizar músicas e fundos da Biblioteca, editar a letra-guia e revisar trechos pela posição da reprodução.
+- **Organizar produções recorrentes:** manter trabalhos em fila, separar contas e projetos, recuperar resultados para edição e acompanhar o progresso da criação.
+- **Distribuir resultados autorizados:** receber notificações e arquivos pelo Telegram, baixar pelo navegador ou pelo Android e publicar karaokês em um canal do YouTube quando a integração estiver configurada.
 
-Na **12.7.4**, a letra completa é alinhada com a voz pelo Whisper escolhido, recuperando palavras e versos omitidos. A conferência acústica ajusta os tempos sem apagar refrões confirmados quando o detector de fala falha. [Detalhes e validação](docs/ATUALIZACAO_12_7_4.md).
+O reconhecimento automático não substitui a revisão humana. Use mídias e letras que você tenha direito de processar e publicar.
 
-Na **12.7.3**, a Biblioteca importa vídeos do YouTube durante o processamento, com arquivos e progresso separados por download. A conferência da letra mantém o contexto entre trechos e verifica repetições e palavras sem voz também depois de corrigir a guia. [Detalhes e validação](docs/ATUALIZACAO_12_7_3.md).
-
-Na **12.7.2**, a exibição contínua dos versos da 12.7 foi restaurada. O recorte por palavra e o filtro estrito da 12.7.1 foram retirados após causarem piscadas e omissões. A guia volta a conferir o reconhecimento: substituições precisam de contexto e confirmação acústica; diferenças incertas ficam disponíveis para revisão. [Detalhes da correção](docs/ATUALIZACAO_12_7_2.md).
-
-Na **12.7**, animações respeitam o início medido de cada palavra, pausas instrumentais seguem os intervalos do canto e a publicação automática mantém sua intenção mesmo durante o carregamento do painel. O administrador configura animação, brilho, cor e barra do instrumental, pausa mínima e contagem em **Ajustes → Animação e instrumental**. [Detalhes da atualização](docs/ATUALIZACAO_12_7.md).
-
-Na **12.6.1**, as quebras confirmadas da guia dividem os versos depois do alinhamento, sem levar o início de um verso ao anterior. Duplicações com tempos sobrepostos são filtradas; repetições em tempos distintos só são retiradas quando a hipótese reduzida explica melhor o áudio completo do trecho. A 12.6 continua disponível para retorno. Desde a **12.6**, uma segunda análise alinha palavras e partes da animação ao áudio vocal. Mudanças da letra-guia exigem apoio acústico; palavras sem som, sobreposições duplicadas e caudas silenciosas são filtradas sem cortar a música. A transcrição original fica preservada, e o editor abre o resultado efetivamente exibido; revisões manuais têm prioridade. O modelo adicional é baixado uma vez com progresso, persistido no volume e liberado da memória ao concluir. A 12.5.1 continua disponível para retorno. Links do YouTube entram na fila sem aguardar o download. A transferência acontece no worker com andamento e cancelamento; inclusões interrompidas pela rede têm confirmação recuperável sem duplicar a tarefa. Web e Compose usam o mesmo ícone, com endereço renovado para o ZimaOS. A fila mostra primeiro o item em processamento, depois os pendentes na ordem de execução e, abaixo, os encerrados. **Apagar cache da fila** limpa os arquivos temporários de todo o seu perfil após esgotar os pendentes, preservando os resultados e outras contas. A limpeza tem confirmação e indicação de erros; consultas antigas não repõem itens apagados. Mantidas as melhorias da 12.2.2: a fila carrega independentemente das configurações; Rápido e Detalhado restauram as escolhas e a letra-guia da execução, preservando o fundo em cache; o editor abre sem esperar a prévia de mídia. **Fila de processamento** mantém todos os itens com botões compactos de **Legendas**, **Rápido** e **Detalhado**, guarda os arquivos e permite editar legendas e refazer qualquer item no Rápido ou Detalhado. O cache permanece após o término e é trocado ao aceitar uma nova origem para a próxima fila, ou removido pelo botão de limpeza. Playlists adicionais são opcionais e começam desmarcadas; a do perfil continua incluída. Revisões podem substituir o vídeo anterior no YouTube após a confirmação do novo, atualizando também seu link no Telegram. Mantidos os painéis de Ajustes recolhidos.
 
 ## Documentação
 
-Na **12.6.2**, o servidor utiliza o orçamento real de CPU, preserva memória entre etapas de IA e refina o contexto do Whisper sem trocar o modelo selecionado. Ícones SVG locais e atualizações sem reconstruções repetidas mantêm o visual e o fluxo. A renovação do YouTube recupera os envios afetados, com alerta administrativo pelo Telegram. A integração não ativa faturamento nem usa APIs Google pagas como alternativa; [confira o escopo e os limites dessa proteção](docs/GOOGLE_E_YOUTUBE.md).
-
+- [Versões publicadas e arquivos de distribuição](https://github.com/Sal0-Apps/Sal0-Karaoke/releases)
+- [Histórico de mudanças](RELEASE_NOTES.md)
+- [Aparência e temas](APPEARANCE.md)
 - [Downloads durante o processamento e conferência da letra](docs/ATUALIZACAO_12_7_3.md)
 - [Letra-guia e estabilidade dos versos](docs/ATUALIZACAO_12_7_2.md)
 - [CPU e instalação da revisão](docs/HARDWARE.md)
@@ -74,7 +72,7 @@ O container `libretranslate/libretranslate:latest` pode ser atualizado separadam
 - Áudio: MP3, WAV, FLAC, M4A, AAC, OGG e Opus.
 - Vídeo: MP4, MKV, AVI, MOV, WebM e M4V.
 - Importação por link autorizado, busca automática no YouTube com miniaturas nos três modos e na Biblioteca, e reutilização de originais já salvos.
-- Identificação do título de links antes do processamento, quando o provedor responde.
+- Identificação do título de links na fila, mesmo antes do download. Se a consulta demorar, o título é completado quando os metadados chegam.
 - Fundos com vídeo original, cor sólida, imagem, vídeo, arquivo da Biblioteca ou link.
 - Fundo surpresa escolhido da coleção preparada pelo administrador.
 - Separação local de fontes com Demucs e transcrição com Faster-Whisper.
@@ -92,7 +90,7 @@ A extensão reconhecida pelo seletor não garante que todo codec seja reproduzid
 - Limites de palavras e caracteres por verso; valor zero solicita organização automática.
 - Prévia da próxima frase, primeira legenda no início e indicação de trecho instrumental.
 - Filtro de fala Silero VAD, quebra por pontuação e perfis salvos por conta.
-- Revisão do texto e dos tempos antes da finalização.
+- Editor de legendas com inclusão de linhas, exclusão, busca textual e navegação pela posição do vídeo ou áudio. Ajuste os tempos de início e fim antes de salvar ou renderizar novamente.
 - SRT no idioma original e tradução opcional para português, inglês ou espanhol.
 - Resultados originais preservados quando a tradução opcional não pode ser concluída.
 
@@ -104,7 +102,7 @@ Transcrição, tradução e sincronização são estimativas de modelos. A guia 
 - Até 25 trabalhos ativos por perfil, contando o trabalho em execução.
 - Botão **Adicionar novo processo** para abrir os três modos durante o processamento.
 - Entradas por arquivo, link ou Biblioteca com opções próprias para cada envio.
-- Reordenação de itens aguardando e remoção individual.
+- Reordenação de itens aguardando pelo administrador, remoção individual de itens pendentes ou concluídos e remoção programada ao terminar uma execução.
 - Cancelamento do processo atual.
 - Progresso total em destaque, acompanhado pelo avanço da etapa atual, incluindo preparação e análise separadas no backing-vocal e MP4 do modo SRT. Barras de preparação concluídas não antecipam a conclusão da inferência.
 - Um aviso no Telegram ao iniciar cada etapa, sem mensagens repetidas de porcentagem; os arquivos finais continuam sendo entregues.
@@ -112,12 +110,12 @@ Transcrição, tradução e sincronização são estimativas de modelos. A guia 
 - Retomada após reiniciar, desde que o mesmo volume e os arquivos da tarefa sejam preservados.
 - Conclusão da tentativa de entrega ao Telegram antes do início do próximo trabalho.
 
-Qualquer perfil autenticado pode adicionar tarefas, independentemente do dono da tarefa em execução. Só o administrador altera a ordem. Cada perfil vê seus itens e recebe somente suas notificações e resultados; a administração acompanha todos. Itens concluídos ou cancelados saem da fila; os resultados salvos permanecem na Biblioteca. Percentuais de progresso não representam uma previsão exata do tempo restante.
+Qualquer perfil autenticado pode adicionar tarefas, independentemente do dono da tarefa em execução. Só o administrador altera a ordem. Cada perfil vê seus itens e recebe somente suas notificações e resultados; a administração acompanha todos. Itens concluídos ou cancelados podem permanecer no histórico da fila até serem removidos. A remoção individual preserva os resultados salvos na Biblioteca. Percentuais de progresso não representam uma previsão exata do tempo restante.
 
 ### Biblioteca e contas
 
-- **Resultados** primeiro, com ordenação do mais recente para o mais antigo e identificação do proprietário para a administração.
-- Seções **Resultados**, **Adicionar à biblioteca**, **Originais** e **Fundos** recolhíveis, como no manual.
+- **Resultados** primeiro, com ordenação do mais recente para o mais antigo e identificação da conta responsável para a administração.
+- Seções recolhíveis de Biblioteca, com preferências de abertura da fila, do último resultado e dos Resultados lembradas por perfil no navegador. Projetos preservados podem ser reabertos para edição de legendas.
 - Miniaturas de vídeo com frame escurecido e título; cartões de título para SRT.
 - Grade compacta de resultados no PC e seleção discreta para excluir vários arquivos ou todos os itens de uma categoria, com confirmação e identificação por perfil.
 - Uploads e importações opcionais por URL.
@@ -154,14 +152,14 @@ Em **Playlist de cada usuário**, a administração define uma playlist válida 
 
 ## Início rápido com Docker
 
-A versão de distribuição desta documentação é **12.7.8**. O título e o rodapé da página mostram apenas o nome da aplicação. A versão do servidor pode ser consultada no Manual; a versão do APK aparece nas configurações nativas.
+Consulte [VERSION](VERSION) e as [versões publicadas](https://github.com/Sal0-Apps/Sal0-Karaoke/releases) para escolher uma versão fixa. O título e o rodapé da página mostram apenas o nome da aplicação. A versão do servidor pode ser consultada no Manual; a versão do APK aparece nas configurações nativas.
 
 Crie um arquivo `compose.yaml`:
 
 ```yaml
 services:
   karaoke-app:
-    image: ghcr.io/sal0-apps/sal0-karaoke:12.7.8
+    image: ghcr.io/sal0-apps/sal0-karaoke:12.8.5
     container_name: karaoke-app
     ports:
       - "7885:7860"
@@ -202,7 +200,7 @@ As funções de pesquisa, importação por link e publicação no canal continua
 - **Importar por link** usa `yt-dlp` para obter a mídia escolhida. Use somente quando os direitos do conteúdo e as condições do serviço permitirem a obtenção e o processamento. A autorização do titular, por si só, não substitui as permissões exigidas pelo YouTube. Os termos restringem downloads e acesso automatizado; as políticas de API também restringem armazenamento e separação de áudio/vídeo. A presença da função no app não comprova autorização da plataforma. Quando a obtenção pela plataforma não for permitida, use um arquivo disponibilizado por uma fonte autorizada.
 - **Publicar no canal** usa a YouTube Data API com autorização OAuth do administrador. Essa autorização dá ao app acesso ao canal conectado; não licencia músicas, gravações, letras ou fundos. Contas locais autorizadas publicam nesse canal, não em um canal próprio de cada usuário. Confira o título, a capa, a playlist e a privacidade antes de iniciar.
 
-A publicação começa marcada nos modos Rápido e Detalhado quando há canal e playlist válida no perfil. Desmarcar a opção naquela tarefa impede o envio. A privacidade padrão é **Não listado**: quem tiver o link poderá assistir; isso não equivale a privado nem dispensa direitos autorais. O servidor começa o envio como privado, aplica capa e todas as playlists escolhidas e então confirma a privacidade. Ao refazer um item publicado, a opção de substituição mantém a privacidade anterior e só remove o vídeo antigo depois dessas confirmações. O YouTube gera um novo endereço; o arquivo do vídeo anterior não pode ser trocado mantendo o link. Comentários e estatísticas do anterior não migram. O Google pode manter restrições em projetos sem auditoria.
+A publicação começa marcada nos modos Rápido e Detalhado quando há canal e playlist válida no perfil. No modo Rápido, a letra-guia fica acima de **Personalizar**, que reúne os ajustes de publicação, playlists e título. Desmarcar a opção naquela tarefa impede o envio. A privacidade padrão é **Não listado**: quem tiver o link poderá assistir; isso não equivale a privado nem dispensa direitos autorais. O servidor começa o envio como privado, aplica capa e todas as playlists escolhidas e então confirma a privacidade. Ao refazer um item publicado, a opção de substituição mantém a privacidade anterior e só remove o vídeo antigo depois dessas confirmações. O YouTube gera um novo endereço; o arquivo do vídeo anterior não pode ser trocado mantendo o link. Comentários e estatísticas do anterior não migram. O Google pode manter restrições em projetos sem auditoria.
 
 Resultados do modo **Legendar vídeo**, incluindo seus MP4, nunca são publicados no YouTube: o bloqueio vale para envio automático, manual e retomadas. Permanecem disponíveis para download, Biblioteca, prévia e Telegram configurado. Vídeos antigos sem origem confirmada também ficam bloqueados na publicação.
 
@@ -216,9 +214,7 @@ Issues sobre bugs críticos são bem-vindas quando não contêm dados privados. 
 
 A manutenção é mínima. Não há SLA, garantia de respostas rápidas, revisão de todos os pull requests ou novas funcionalidades. A [auditoria](SECURITY_AUDIT.md) registra achados e limites conhecidos; disponibilizar o código publicamente não equivale a certificar a segurança de uma instalação.
 
-## Licença
-
-O código original permanece sob [MIT](LICENSE), permitindo uso, estudo, modificação e redistribuição com preservação dos avisos exigidos. Bibliotecas, modelos, fontes, imagens e executáveis de terceiros mantêm suas próprias condições. Consulte [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+## Como funciona a renderização
 
 Quando um vídeo de fundo decorativo é maior que a música, o início do trecho é escolhido aleatoriamente a cada nova renderização, cabendo a música inteira até o fim do fundo. Vídeos curtos continuam em loop. O vídeo original da música mantém o início e a sincronização. O Whisper mede o canto; a guia ajuda a conferir o texto, com substituições verificadas pelo alinhamento acústico.
 
@@ -232,3 +228,12 @@ Pausas, pontuação e versos confirmados da guia organizam o texto. Limites de p
 A letra-guia confere palavras e frases parecidas, sem preencher versos ou eliminar trechos por ausência de correspondência. Mudanças lexicais automáticas precisam explicar melhor o áudio completo da janela; caso contrário, o trecho reconhecido permanece para revisão. A apresentação voltou à 12.7: o verso fica legível entre as palavras, com os mesmos estilos, prévias e controles de instrumental. Tempos de LRC não deslocam o canto. O modelo Whisper escolhido e a gravação são preservados. Refaça vídeos antigos para aplicar a correção; revisões manuais continuam prioritárias. Veja [comportamento e limites da correção](docs/ATUALIZACAO_12_7_2.md).
 
 Downloads novos selecionam o melhor vídeo e áudio disponíveis no YouTube, sem teto de 1080p, inclusive para fundos. Isso pode aumentar o espaço e o tempo necessários. Os arquivos já em cache não ganham qualidade retroativamente; para substituir um download antigo, solicite novamente o link. A separação trabalha em PCM float32 a 44,1 kHz, a cópia de análise Whisper usa PCM float32 mono a 16 kHz e o vídeo exporta AAC a 320 kbps. A precisão máxima do Whisper é aplicada ao modelo escolhido, com maior custo em CPU/RAM. Mais precisão numérica e qualidade de origem não garantem transcrição perfeita nem restauram detalhes ausentes na fonte. O cache da análise é preservado entre tarefas compatíveis, incluindo letras sincronizadas e SRT; a revisão e a renderização continuam independentes.
+
+
+## Licença
+
+O código original permanece sob [MIT](LICENSE), permitindo uso, estudo, modificação e redistribuição com preservação dos avisos exigidos. Bibliotecas, modelos, fontes, imagens e executáveis de terceiros mantêm suas próprias condições. Consulte [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+---
+
+Parte da organização [Sal0 Apps](https://github.com/Sal0-Apps), dedicada a ferramentas auto-hospedadas de criação multimídia, automação e administração de serviços.
