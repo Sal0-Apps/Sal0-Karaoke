@@ -13,7 +13,7 @@ A aplicação foi pensada para instalações independentes via Docker. As contas
 ## Para que serve
 
 - **Produzir karaokês personalizados:** isolar o instrumental, manter vozes de apoio quando desejado, sincronizar versos com a gravação e ajustar a aparência do vídeo.
-- **Criar legendas para vídeos e áudios:** transcrever a fala, revisar o reconhecimento, salvar SRT e gerar um vídeo com as legendas embutidas.
+- **Criar legendas para vídeos e áudios** permite transcrever a fala, revisar o texto e baixar a legenda em SRT, com tradução e vídeo legendado opcionais.
 - **Preparar materiais de ensaio e estudo:** reutilizar músicas e fundos da Biblioteca, editar a letra-guia e revisar trechos pela posição da reprodução.
 - **Organizar produções recorrentes:** manter trabalhos em fila, separar contas e projetos, recuperar resultados para edição e acompanhar o progresso da criação.
 - **Distribuir resultados autorizados:** receber notificações e arquivos pelo Telegram, baixar pelo navegador ou pelo Android e publicar karaokês em um canal do YouTube quando a integração estiver configurada.
@@ -50,11 +50,11 @@ Dentro da aplicação, o botão **Manual** abre tutoriais curtos, organizados em
 | --- | --- | --- | --- |
 | Rápido | Criar karaokê com o perfil preparado pelo administrador | Música e fundo opcional | MP4 com instrumental e legenda, conforme o perfil global |
 | Detalhado | Controlar reconhecimento, versos, visual e revisão | Fonte, perfil, modelo Whisper, letra-guia, fundo e ajustes avançados | MP4 de karaokê; a opção de somente remover vocais gera vídeo instrumental sem legenda |
-| Legendar vídeo (SRT) | Legendar a fala de áudio ou vídeo com Whisper | Fonte, modelo, leitura da fala, VAD, revisão e idioma da tradução opcional | MP4 com legenda embutida, SRT original e tradução opcional |
+| Legendar vídeo (SRT) | Transcrever a fala de áudio ou vídeo com Whisper | Fonte, modelo, leitura da fala, VAD, revisão, idioma de destino e opção Apenas legenda | SRT original, tradução opcional e, se solicitado, MP4 legendado |
 
-**Legendar vídeo** transcreve a fala usando o áudio original completo, sem Demucs nem animação de karaokê. Sempre gera um MP4: entradas de vídeo mantêm a imagem original; áudio e capas incorporadas usam um fundo padrão. Em **Ajustes → Legendas dos vídeos → Personalizar legendas**, o administrador escolhe cor, fundo e posição da legenda, fundo para áudio e qual SRT embutir. A tradução é usada por padrão quando disponível; pode-se escolher sempre o idioma original. As configurações e o fundo ficam copiados em cada novo item da fila.
+**Legendar vídeo** transcreve a fala usando o áudio original completo, sem Demucs nem animação de karaokê. Marque **Apenas legenda (SRT)** para pular a criação do vídeo. Por padrão, o aplicativo gera também um MP4 com a imagem original do vídeo ou, para áudio e capas incorporadas, com o fundo escolhido pelo administrador. Em **Ajustes → Legendas dos vídeos → Personalizar legendas**, o administrador define cores, posição, fundo e qual SRT embutir. A tradução tem preferência quando disponível. Cada vídeo na fila guarda seus próprios ajustes e fundo.
 
-A tradução depende do LibreTranslate configurado pelo administrador, com padrão de detecção automática → português do Brasil (`pt-BR`). O SRT original é salvo primeiro; se a tradução falhar, o vídeo ainda é criado com a legenda original. MP4 e SRTs ficam disponíveis na interface e Biblioteca. No Telegram chega somente o vídeo compactado, com links locais e externos disponíveis para o vídeo completo, SRT original e SRT traduzido na mesma mensagem. Os SRTs não são enviados como anexos separados. Não há limite fixo de duração imposto pelo modo; os recursos do servidor limitam a operação.
+O SRT original é salvo antes da tradução. Por padrão, o LibreTranslate detecta o idioma e traduz para português do Brasil (`pt-BR`). Se a tradução falhar, o original permanece disponível e o vídeo, quando solicitado, usa esse arquivo. Baixe os resultados na interface ou na Biblioteca. A duração possível depende dos recursos disponíveis para processamento.
 
 ### Configurar e manter a tradução
 
@@ -134,7 +134,7 @@ Novos vídeos incluem uma capa em uma abertura silenciosa adicional de três seg
 
 Refazer um item da fila preserva a origem, as análises compatíveis, os ajustes e a revisão manual. Legendagem, tradução e vídeo são gerados novamente para a nova execução, que permanece na mesma fila. A retomada de uma tarefa pausada continua preservando suas etapas concluídas. O cache por perfil só é liberado quando uma nova origem é aceita após a conclusão de todos os itens pendentes; os resultados salvos na Biblioteca permanecem.
 
-Cada conta pode configurar seu bot e destinatário. As mensagens intermediárias informam as etapas e a situação da letra-guia. A conclusão informa o tempo de processamento e os links local/externo disponíveis. Na legendagem SRT, somente o vídeo compactado é anexado, com os links do vídeo completo e dos SRTs na mesma mensagem.
+Cada conta pode configurar seu bot e destinatário. Por padrão, assim que a tradução termina, o grupo recebe o arquivo SRT traduzido e os links de download disponíveis, antes da renderização. Em **Apenas legenda (SRT)**, se a tradução estiver desativada ou falhar, o grupo recebe o SRT original. Quando há vídeo, a mensagem final inclui o MP4 compactado e os links para os arquivos completos. As opções de anexo e links ficam em **Telegram → Só legendar**. Qualquer pessoa com o link e acesso ao endereço do aplicativo pode baixar o arquivo sem entrar na conta.
 
 Em **Ajustes → Telegram**, salve o token e o Chat ID e use **Verificar conexão** ou **Enviar mensagem de teste** pelo celular. O painel mostra confirmação e ações para corrigir falhas de token, destino, permissão e rede; salvar credenciais não comprova entrega. Avisos e resultados seguem a ordem do destino e respeitam pausas temporárias do Telegram.
 
@@ -159,7 +159,7 @@ Crie um arquivo `compose.yaml`:
 ```yaml
 services:
   karaoke-app:
-    image: ghcr.io/sal0-apps/sal0-karaoke:12.8.5
+    image: ghcr.io/sal0-apps/sal0-karaoke:12.8.6
     container_name: karaoke-app
     ports:
       - "7885:7860"

@@ -1363,6 +1363,16 @@
         }
         .easy-hero-head { display: flex; align-items: center; gap: 0.9rem; margin-bottom: 1.2rem; min-width: 0; }
         .easy-hero-head > * { min-width: 0; }
+        .srt-only-choice {
+            display:flex; align-items:center; gap:.8rem; padding:1rem; border:1px solid var(--accent);
+            border-radius:var(--radius-md); background:rgba(73,174,239,.09); cursor:pointer;
+        }
+        .srt-only-choice:has(:checked) { background:rgba(73,174,239,.2); box-shadow:inset 0 0 0 1px var(--accent); }
+        .srt-only-choice:focus-within { outline:2px solid var(--accent); outline-offset:3px; }
+        .srt-only-choice input { flex:none; width:1.25rem; height:1.25rem; accent-color:var(--accent); }
+        .srt-only-choice strong { display:block; color:var(--text-main); font-size:1rem; }
+        .srt-only-choice .compact-note { display:block; margin-top:.25rem; }
+        #subtitleVisualSummary[hidden] { display:none; }
         .easy-hero-icon {
             width: 52px;
             height: 52px;
@@ -2280,8 +2290,8 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                 <button type="button" id="btnCreatorAdvanced" class="creator-mode-btn" role="tab" aria-selected="false" title="Controle completo da transcrição, legenda e visual">
                     <span class="creator-mode-icon"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-settings"></use></svg></span><span class="creator-mode-title">Detalhado</span><span class="creator-mode-hint">Todas as opções</span>
                 </button>
-                <button type="button" id="btnCreatorSubtitle" class="creator-mode-btn" role="tab" aria-selected="false" title="Transcreve a fala e cria vídeo legendado com arquivos SRT">
-                    <span class="creator-mode-icon"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-captions"></use></svg></span><span class="creator-mode-title">Legendar vídeo</span><span class="creator-mode-hint">Vídeo legendado + SRTs</span>
+                <button type="button" id="btnCreatorSubtitle" class="creator-mode-btn" role="tab" aria-selected="false" title="Gera legendas SRT com ou sem vídeo">
+                    <span class="creator-mode-icon"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-captions"></use></svg></span><span class="creator-mode-title">Legendar vídeo</span><span class="creator-mode-hint">Vídeo ou apenas SRT</span>
                 </button>
             </div>
 
@@ -2405,10 +2415,16 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                         <div class="easy-hero-icon"><img src="/app-icon-v8.png?v=12.5.1" alt=""></div>
                         <div>
                             <span class="easy-kicker">Legendar vídeo</span>
-                            <span class="card-title">Transforme a fala em um vídeo legendado</span>
-                            <p class="easy-intro">O Whisper transcreve a fala mantendo os tempos do áudio original. Você recebe o vídeo com legendas embutidas, o SRT original e a tradução opcional. Vídeos mantêm a imagem original; arquivos de áudio usam o fundo padrão definido pelo administrador.</p>
+                            <span class="card-title">Transcreva e traduza a fala</span>
+                            <p class="easy-intro">Gere um vídeo legendado ou baixe apenas as legendas com os tempos do áudio original.</p>
                         </div>
                     </div>
+
+                    <label class="srt-only-choice" for="subtitleSrtOnly">
+                        <input type="checkbox" id="subtitleSrtOnly" aria-describedby="subtitleSrtOnlyHelp">
+                        <span><strong>Apenas legenda (SRT)</strong>
+                        <span id="subtitleSrtOnlyHelp" class="compact-note">Pula a criação do vídeo. Com o Telegram configurado, você recebe o arquivo e o link de download.</span></span>
+                    </label>
 
                     <div class="card" style="margin: 1rem 0; box-shadow: none;">
                         <div class="card-header"><span class="card-title"><span class="line-glyph">1</span> Mídia de origem</span></div>
@@ -2436,14 +2452,14 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                     <div class="card" style="margin: 0 0 1rem; box-shadow: none;">
                         <div class="card-header"><span class="card-title"><span class="line-glyph">2</span> Transcrição e tradução opcional</span></div>
                         <div class="form-grid">
-                            <div class="form-group"><span class="label">Segundo SRT traduzido · origem automática</span><select id="subtitleTranslationLanguage" class="select-input"><option value="pt-BR" selected>Português (Brasil)</option><option value="pt">Português</option><option value="en">Inglês</option><option value="es">Espanhol</option><option value="original">Não traduzir</option></select><p class="compact-note">A tradução usa o LibreTranslate configurado pelo administrador. No Telegram chega o vídeo compactado com os links do vídeo original e dos SRTs. Se a tradução falhar, o vídeo usa a legenda original.</p></div>
+                            <div class="form-group"><span class="label">Segundo SRT traduzido · origem automática</span><select id="subtitleTranslationLanguage" class="select-input"><option value="pt-BR" selected>Português (Brasil)</option><option value="pt">Português</option><option value="en">Inglês</option><option value="es">Espanhol</option><option value="original">Não traduzir</option></select><p class="compact-note">O grupo configurado no Telegram recebe o SRT assim que o LibreTranslate concluir a tradução, mesmo quando você também pedir o vídeo.</p></div>
                             <div class="form-group"><span class="label">Modelo Whisper</span><select id="subtitleWhisperModel" class="select-input"><option value="large-v3-turbo">Large V3 Turbo</option><option value="large-v3">Large V3 (máxima)</option><option value="medium">Medium</option><option value="small">Small</option><option value="tiny">Tiny</option></select></div>
                             <div class="form-group"><span class="label">Leitura da fala</span><select id="subtitleTranscriptionPreset" class="select-input"><option value="difficult">Voz difícil</option><option value="karaoke">Equilibrada</option><option value="continuous">Fala contínua</option><option value="fast">Rápida</option></select></div>
                             <div class="form-group"><span class="label">Filtro de fala (VAD)</span><select id="subtitleEnableVad" class="select-input"><option value="true">Ligado (recomendado para fala)</option><option value="false">Desligado</option></select></div>
                             <div class="form-group"><span class="label">Revisar o SRT original</span><select id="subtitleEnableCorrection" class="select-input"><option value="false">Não</option><option value="true">Sim</option></select></div>
                             <div class="form-group"><span class="label">Salvar original na Biblioteca</span><select id="subtitleSaveLibrary" class="select-input"><option value="true">Sim</option><option value="false">Não</option></select></div>
                         </div>
-                        <p class="compact-note" style="margin-top:0.8rem;">O SRT original é salvo primeiro. A tradução é independente: se ela falhar, o arquivo original continua disponível para download.</p>
+                        <p class="compact-note" style="margin-top:0.8rem;">O SRT original fica salvo na Biblioteca mesmo se a tradução falhar.</p>
                     </div>
                     <p id="subtitleVisualSummary" class="compact-note" aria-live="polite">Legenda embutida: tradução quando disponível. Estilo e fundo definidos pelo administrador.</p>
                     <button type="submit" id="subtitleSubmitBtn" class="btn-primary easy-submit"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-captions"></use></svg> Legendar vídeo</button>
@@ -3486,10 +3502,10 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                     <li>Escolha <strong>Legendar vídeo</strong> e envie áudio/vídeo, cole um link, busque no YouTube ou escolha um original da Biblioteca.</li>
                     <li>Como administrador, configure <strong>Ajustes → Tradução das legendas</strong>: salve o endereço e a chave opcional, depois toque em <strong>Testar e atualizar idiomas</strong>.</li>
                     <li>Em <strong>Segundo SRT traduzido</strong>, o padrão é <strong>detecção automática → Português (Brasil)</strong>. A tradução depende desse LibreTranslate. Você também pode escolher outro destino ou <strong>Não traduzir</strong>.</li>
-                    <li>Ajuste modelo, leitura da fala, VAD e revisão se necessário. Toque em <strong>Legendar vídeo</strong>.</li>
-                    <li>Assista ou baixe o <strong>vídeo legendado</strong>, o <strong>SRT original</strong> e a tradução disponível. No Telegram chega somente o vídeo compactado, com links locais e externos para os três arquivos na própria mensagem.</li>
+                    <li>Marque <strong>Apenas legenda (SRT)</strong> para dispensar o vídeo. Ajuste o modelo, a leitura da fala, o VAD e a revisão antes de enviar.</li>
+                    <li>Baixe o SRT original, a tradução e o vídeo, quando solicitado, em Resultados. O Telegram recebe o SRT traduzido antes da criação do vídeo.</li>
                 </ol>
-                <p>Este modo usa o áudio original completo e o Whisper para reconhecer a fala. Sempre cria MP4 com legendas embutidas: vídeos mantêm sua imagem; áudios usam o fundo padrão. Em <strong>Ajustes → Legendas dos vídeos → Personalizar legendas</strong>, o administrador configura estilo e fundo e escolhe a legenda embutida. O padrão usa a tradução disponível; sem tradução, usa o original. Os SRTs mantêm os tempos das falas, sem preencher silêncios.</p>
+                <p>Este modo usa o áudio original completo e o Whisper para reconhecer a fala. Ao gerar um MP4, o app mantém a imagem dos vídeos e usa o fundo padrão para áudios. Em <strong>Ajustes → Legendas dos vídeos → Personalizar legendas</strong>, o administrador configura estilo e fundo e escolhe a legenda embutida. O padrão usa a tradução disponível; sem tradução, usa o original. Os SRTs mantêm os tempos das falas, sem preencher silêncios.</p>
             </details>
             <details>
                 <summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-queue"></use></svg> 4. Adicionar e organizar a fila</summary>
@@ -3534,7 +3550,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                     <li>Em <strong>Ajustes → Telegram → Editar</strong>, informe o token do bot e o Chat ID do destino. Salve. Use <strong>Verificar conexão</strong> para consultar o bot e o destino, ou <strong>Enviar mensagem de teste</strong> para confirmar a entrega sem criar um vídeo. Em grupos, permita mensagens e vídeos.</li>
                     <li>Confira as notificações de etapas e o aviso sobre a letra-guia. O resultado inclui o tempo de processamento e os links disponíveis.</li>
                 </ol>
-                <p>O servidor envia o MP4. Na legendagem SRT, envia somente uma cópia compactada, com os links dos SRTs e do vídeo completo na própria mensagem. No karaokê, compacta quando necessário; o original permanece na Biblioteca. A fila aguarda a tentativa de entrega terminar. Limites e falhas do Telegram podem impedir o anexo; nesse caso, use os links disponíveis. Proteja tokens e links.</p>
+                <p>Por padrão, o Telegram recebe a legenda traduzida como arquivo com links de download. Em <strong>Apenas legenda</strong>, o app envia o original se não houver tradução. Se você pedir o vídeo, a cópia compactada chega depois. No karaokê, compacta quando necessário; o original permanece na Biblioteca. A fila aguarda a tentativa de entrega terminar. Limites e falhas do Telegram podem impedir o anexo; nesse caso, use os links disponíveis. Proteja tokens e links.</p>
             </details>
             <details>
                 <summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-karaoke"></use></svg> 8. Configurar o aplicativo Android</summary>
@@ -3569,7 +3585,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                 </ol>
                 <p>A API tem cota gratuita e pode limitar projetos sem auditoria a vídeos privados. Guarde a autorização como uma senha. Backing vocals e vídeo do modo SRT mostram porcentagem da etapa e avisam o avanço no Telegram; o LibreTranslate informa apenas início e término.</p>
             </details>
-            <p class="compact-note">Versão do servidor: 12.8.5. A transcrição é local. Fontes, modelos e integrações podem acessar serviços externos. Use conteúdo autorizado.</p>
+            <p class="compact-note">Versão do servidor: 12.8.6. A transcrição é local. Fontes, modelos e integrações podem acessar serviços externos. Use conteúdo autorizado.</p>
             <p class="compact-note">Use o servidor pela rede local ou VPN. A busca/importação do YouTube não concede direitos sobre a mídia. OAuth autoriza o acesso ao canal, não o uso de músicas. Confira as permissões do conteúdo e os termos do YouTube antes de importar ou publicar. Não listado permite acesso a quem tiver o link; resultados SRT nunca vão ao YouTube.</p>
             <p class="compact-note"><a href="https://www.youtube.com/static?template=terms" target="_blank" rel="noopener noreferrer">Termos do YouTube</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Privacidade do Google</a> · <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">Revogar acesso ao canal</a></p>
         </div>
@@ -3840,8 +3856,21 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
             document.getElementById('btnReturnToProcess').disabled = clientPreparationInProgress;
         }
 
+        function subtitleActionLabel() {
+            return document.getElementById('subtitleSrtOnly').checked
+                ? '[[sal0:download]] Gerar apenas legenda' : '[[sal0:captions]] Legendar vídeo';
+        }
+
+        function refreshSubtitleOutput() {
+            const only = document.getElementById('subtitleSrtOnly').checked;
+            document.getElementById('subtitleVisualSummary').hidden = only;
+            const style = document.getElementById('cachedSubtitleStyle');
+            if (style && style.childElementCount && window.cachedRevisionId) style.hidden = only;
+            setUiText(document.getElementById('subtitleSubmitBtn'), subtitleActionLabel());
+        }
+
         function resetCreationButtons() {
-            for (const [id, text] of [['easySubmitBtn', '[[sal0:bolt]] Criar meu karaokê'], ['btnSubmit', '[[sal0:karaoke]] Criar Karaokê'], ['subtitleSubmitBtn', '[[sal0:captions]] Legendar vídeo']]) {
+            for (const [id, text] of [['easySubmitBtn', '[[sal0:bolt]] Criar meu karaokê'], ['btnSubmit', '[[sal0:karaoke]] Criar Karaokê'], ['subtitleSubmitBtn', subtitleActionLabel()]]) {
                 const button = document.getElementById(id);
                 if (button) { button.disabled = false; setUiText(button, text); }
             }
@@ -3849,6 +3878,8 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
 
         function resetCreationSources() {
             clearCachedRevision(); resetYoutubeExtras();
+            document.getElementById('subtitleSrtOnly').checked = false;
+            refreshSubtitleOutput();
             window.rememberLyricDraft?.();
             const inputs = ['easyAudioFile', 'audioFile', 'subtitleVideoFile', 'easyYoutubeUrl', 'youtubeUrl', 'subtitleYoutubeUrl', 'easyLibraryAudio', 'libraryAudioSelect', 'libraryAudioHidden', 'subtitleLibraryVideo', 'easyYoutubeTitle', 'fullYoutubeTitle', 'bgFile', 'easyBgFile', 'bgYoutubeUrl', 'easyBgYoutubeUrl', 'libraryBgSelect', 'easyLibraryBg']
                 .map(id => document.getElementById(id)).filter(Boolean);
@@ -3893,6 +3924,8 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
 
         async function finishCreationSubmission() {
             clearCachedRevision(); resetYoutubeExtras();
+            document.getElementById('subtitleSrtOnly').checked = false;
+            refreshSubtitleOutput();
             await fetchProcessingQueue();
             clientPreparationInProgress = false;
             document.getElementById('createTabContent').setAttribute('aria-busy', 'false');
@@ -3937,6 +3970,8 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                 [['using translation checkpoint'], 'Restaurando o SRT traduzido'],
                 [['rendering subtitle video'], 'Embutindo legendas no vídeo'],
                 [['compressing subtitle video'], 'Compactando vídeo para o Telegram'],
+                [['sending srt to telegram'], 'Enviando a legenda ao Telegram'],
+                [['subtitles ready'], 'Legendas prontas'],
                 [['sending subtitle video'], 'Enviando vídeo legendado ao Telegram'],
                 [['reviewing speech subtitles'], 'Revisando a transcrição da fala'],
                 [['generating subtitles'], 'Gerando legenda do karaokê'],
@@ -5262,6 +5297,7 @@ function renderTelegramPreferences(cfg){
   for(const [mode,title] of cfg.notification_modes||[]){
     const section=document.createElement('details');section.className='compact-details';const summary=document.createElement('summary');summary.innerHTML=sal0Icon('settings');summary.append(title);section.append(summary);
     for(const [event,label] of cfg.notification_events||[]){
+      if(event==='subtitle_file' && mode!=='subtitle')continue;
       const row=document.createElement('div');row.className='option-group';
       const check=document.createElement('label');check.className='check';const input=document.createElement('input');input.type='checkbox';input.dataset.telegramMode=mode;input.dataset.telegramEvent=event;input.checked=!!policy.modes[mode]?.[event];check.append(input,document.createTextNode(label));row.append(check);
       const edit=document.createElement('details');edit.className='compact-details';const heading=document.createElement('summary');setUiText(heading,'[[sal0:edit]] Editar texto padrão');const textarea=document.createElement('textarea');textarea.className='input-text';textarea.rows=4;textarea.maxLength=3500;textarea.dataset.telegramTextMode=mode;textarea.dataset.telegramTextEvent=event;textarea.dataset.default=cfg.notification_defaults?.[event]||'{mensagem}';textarea.value=policy.templates?.[mode]?.[event]||textarea.dataset.default;textarea.setAttribute('aria-label','Mensagem de '+label+' em '+title);edit.append(heading,textarea);row.append(edit);section.append(row);
@@ -6042,6 +6078,7 @@ function telegramPreferences(){
                 }
             });
 
+            document.getElementById('subtitleSrtOnly').addEventListener('change', refreshSubtitleOutput);
             document.getElementById('subtitleModeForm')?.addEventListener('submit', async event => {
                 event.preventDefault();
                 if (clientPreparationInProgress) return;
@@ -6063,6 +6100,7 @@ function telegramPreferences(){
 
                 const formData = new FormData();
                 formData.set('subtitle_only', 'true');
+                formData.set('srt_only', String(document.getElementById('subtitleSrtOnly').checked));
                 formData.set('translation_language', document.getElementById('subtitleTranslationLanguage')?.value || 'pt-BR');
                 formData.set('whisper_model', document.getElementById('subtitleWhisperModel')?.value || 'large-v3-turbo');
                 formData.set('transcription_preset', document.getElementById('subtitleTranscriptionPreset')?.value || 'difficult');
@@ -8208,7 +8246,7 @@ function telegramPreferences(){
             const processCard = document.getElementById('processCard');
             const correctionCard = document.getElementById('correctionCard');
             const processStatusTitle = document.getElementById('processStatusTitle');
-            if (processStatusTitle) setUiText(processStatusTitle, data.status === 'paused' ? '[[sal0:pause]] Pausado' : data.process_summary?.mode === 'Legendar vídeo' ? '[[sal0:captions]] Legendando' : '[[sal0:clock]] Produzindo');
+            if (processStatusTitle) setUiText(processStatusTitle, data.status === 'paused' ? '[[sal0:pause]] Pausado' : ['Legendar vídeo','Apenas legenda'].includes(data.process_summary?.mode) ? '[[sal0:captions]] Legendando' : '[[sal0:clock]] Produzindo');
             const progressPercent = document.getElementById('progressPercent');
             const progressBarFill = document.getElementById('progressBarFill');
             const statusMessage = document.getElementById('statusMessage');
@@ -8271,7 +8309,7 @@ function telegramPreferences(){
                 if (progressBarFill) progressBarFill.style.width = '0%';
                 if (stageProgressText) stageProgressText.textContent = '';
                 for (const button of [btnSubmit, easySubmitBtn, subtitleSubmitBtn]) {
-                    if (button) { button.disabled = !queueCreationExpanded; setUiText(button, '[[sal0:add]] Adicionar à fila'); }
+                    if (button) { button.disabled = !queueCreationExpanded; setUiText(button, button === subtitleSubmitBtn ? subtitleActionLabel() : '[[sal0:add]] Adicionar à fila'); }
                 }
                 if (downloadBox) downloadBox.style.display = 'none';
             } else if (data.status === "processing" || data.status === "downloading") {
@@ -8405,7 +8443,7 @@ function telegramPreferences(){
                 }
                 if (btnSubmit) { btnSubmit.disabled = false; setUiText(btnSubmit, '[[sal0:karaoke]] Criar Karaokê'); }
                 if (easySubmitBtn) { easySubmitBtn.disabled = false; setUiText(easySubmitBtn, '[[sal0:bolt]] Criar meu karaokê'); }
-                if (subtitleSubmitBtn) { subtitleSubmitBtn.disabled = false; setUiText(subtitleSubmitBtn, '[[sal0:captions]] Legendar vídeo'); }
+                if (subtitleSubmitBtn) { subtitleSubmitBtn.disabled = false; setUiText(subtitleSubmitBtn, subtitleActionLabel()); }
                 isShowingCorrection = false;
                 if (statusChanged && previousStatus !== 'unknown') {
                     await Promise.allSettled([fetchCacheInfo(), loadLibrary()]);
@@ -8418,7 +8456,7 @@ function telegramPreferences(){
                 setCreationUiLocked(false);
                 if (btnSubmit) { btnSubmit.disabled = false; setUiText(btnSubmit, '[[sal0:karaoke]] Criar Karaokê'); }
                 if (easySubmitBtn) { easySubmitBtn.disabled = false; setUiText(easySubmitBtn, '[[sal0:bolt]] Criar meu karaokê'); }
-                if (subtitleSubmitBtn) { subtitleSubmitBtn.disabled = false; setUiText(subtitleSubmitBtn, '[[sal0:captions]] Legendar vídeo'); }
+                if (subtitleSubmitBtn) { subtitleSubmitBtn.disabled = false; setUiText(subtitleSubmitBtn, subtitleActionLabel()); }
                 isShowingCorrection = false;
             }
         }

@@ -121,25 +121,25 @@ Após atualizar o servidor, use **Refazer** no resultado anterior para recriar l
 
 ## 5. Legendar vídeo com Whisper e SRT
 
-Este modo legenda a fala, preservando o áudio completo. Sempre cria um MP4 com legendas embutidas e salva os SRTs separadamente. Vídeos usam sua imagem original; entradas de áudio usam o fundo padrão do servidor. Capa incorporada em áudio não conta como vídeo. Não há animação de karaokê, separação de vocais nem abertura de título.
+Este modo transcreve a fala com os tempos do áudio original e salva as legendas em arquivos SRT. Por padrão, cria também um MP4 com legendas embutidas. Vídeos mantêm a imagem original. Entradas de áudio, mesmo com capa incorporada, usam o fundo padrão. Não há animação de karaokê, separação de vocais ou abertura de título.
 
-1. Escolha **Legendar vídeo**.
+1. Escolha **Legendar vídeo**. Se quiser só os arquivos SRT, marque **Apenas legenda (SRT)** no início do formulário.
 2. Envie áudio/vídeo, cole um link, busque no YouTube ou escolha um original da Biblioteca.
 3. Em **Segundo SRT traduzido**, o padrão é **Português (Brasil)**, com detecção automática pelo LibreTranslate. Também é possível selecionar outro destino ou **Não traduzir**.
 4. Configure modelo Whisper, leitura da fala e VAD. O filtro de fala mantém os tempos no áudio completo.
 5. Habilite a revisão se quiser corrigir o original antes da tradução.
-6. Decida se a mídia de entrada deve ser salva na Biblioteca e toque em **Legendar vídeo**.
-7. Assista ao vídeo e baixe o MP4, o SRT original e, quando disponível, o traduzido.
+6. Decida se a mídia de entrada deve ser salva na Biblioteca e toque em **Gerar apenas legenda** ou **Legendar vídeo**.
+7. Em **Resultados**, baixe o SRT original e, quando disponível, o traduzido. Se tiver solicitado o MP4, também poderá assistir a ele e baixá-lo.
 
 O painel **Legendas dos vídeos** começa recolhido e mostra um resumo dos padrões salvos. Toque em **Personalizar legendas** para abrir os ajustes de aparência, idioma e fundo, com uma prévia de cores e posição. Fechar os ajustes preserva a edição; **Salvar padrões de legendagem** aplica as mudanças aos próximos itens da fila.
 
-Em **Ajustes → Legendas dos vídeos → Personalizar legendas**, o administrador configura cor, tamanho e posição do texto, cor e opacidade do fundo da legenda, e cor/imagem/vídeo de fundo para entradas de áudio. Imagens e vídeos vêm da Biblioteca do administrador. Um vídeo de origem sempre tem prioridade sobre esse fundo. Áudios geram vídeos em 1280×720; vídeos mantêm suas dimensões e proporções, com ajuste mínimo de dimensões ímpares para codificação. Cada novo item guarda uma cópia das configurações e do fundo, sem mudar itens que já estão na fila.
+Em **Ajustes → Legendas dos vídeos → Personalizar legendas**, o administrador configura cor, tamanho e posição do texto, cor e opacidade do fundo da legenda, e cor/imagem/vídeo de fundo para entradas de áudio. Imagens e vídeos vêm da Biblioteca do administrador. Um vídeo de origem sempre tem prioridade sobre esse fundo. Áudios geram vídeos em 1280×720; vídeos mantêm suas dimensões e proporções, com ajuste mínimo de dimensões ímpares para codificação. Cada novo item com vídeo guarda uma cópia das configurações e do fundo, sem mudar itens que já estão na fila.
 
 **Legenda embutida no vídeo** usa a tradução quando disponível por padrão. O administrador pode escolher **Sempre no idioma original**; o SRT traduzido continua disponível para download. Se a tradução falhar ou não for solicitada, o vídeo usa o SRT original. A legenda respeita os tempos das falas e não preenche silêncios. A tradução preserva esses tempos. O áudio é transcrito diretamente da mídia original, sem recompressão intermediária para MP3.
 
-No Telegram, o resultado chega como **um vídeo compactado**, com links locais e externos disponíveis para **SRT original**, **vídeo completo** e **SRT traduzido** na própria mensagem. Os SRTs não são anexados separadamente. O MP4 completo e os SRTs permanecem na Biblioteca. A fila aguarda a entrega terminar; se não for possível anexar o vídeo, uma mensagem mantém os links dos arquivos já salvos.
+Com o Telegram configurado, o grupo recebe por padrão o SRT traduzido como documento e os links do original e da tradução assim que a tradução termina. Isso vale mesmo que o vídeo use a legenda original. Em **Apenas legenda (SRT)**, se você escolher **Não traduzir** ou a tradução falhar, o grupo recebe o arquivo original. Se o Telegram recusar o anexo, o aplicativo tenta enviar apenas os links disponíveis. Em **Telegram → Só legendar**, ajuste **Enviar arquivo SRT assim que estiver pronto** e a opção de links. Qualquer pessoa com o link e acesso ao endereço do aplicativo pode baixar o arquivo sem login.
 
-A tradução depende exclusivamente do **LibreTranslate** configurado pelo administrador. Se o serviço falhar, o SRT original permanece salvo e o vídeo legendado continua sendo criado com ele. Se a transcrição falhar antes de gerar qualquer legenda, não há SRT original para entregar.
+Se você pedir vídeo, o aplicativo renderiza o MP4 após a entrega da legenda e envia o vídeo compactado com links para os arquivos completos. A tradução depende do **LibreTranslate** configurado pelo administrador. Se o serviço falhar, o vídeo usa o SRT original. Se a transcrição falhar antes de gerar a legenda, não há arquivo para entregar.
 
 ### Configuração e atualizações do LibreTranslate
 
@@ -268,7 +268,7 @@ Cada conta pode ter uma configuração própria. O bot administrativo também po
 
 - início e etapas intermediárias;
 - resultado da busca de letra-guia quando aplicável;
-- MP4 por tentativa de anexo; no modo SRT, somente vídeo compactado com os links dos SRTs e do vídeo completo;
+- SRT traduzido assim que estiver pronto e, se solicitado, vídeo compactado ao final do processamento, com os links de download disponíveis.
 - tempo total de processamento acumulado pelo trabalho;
 - links local e externo disponíveis.
 

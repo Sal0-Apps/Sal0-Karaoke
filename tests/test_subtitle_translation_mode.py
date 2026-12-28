@@ -14,10 +14,11 @@ AUDIO_PROCESSOR = (ROOT / "app" / "audio_processor.py").read_text(encoding="utf-
 
 
 class SubtitleTranslationModeTests(unittest.TestCase):
-    def test_srt_results_are_sent_as_one_video_with_download_links(self):
+    def test_video_and_srt_only_outputs_have_separate_delivery_paths(self):
         pipeline = MAIN[MAIN.index("def run_subtitle_srt_pipeline("):MAIN.index("def run_pipeline(")]
         self.assertIn("send_video_to_targets(", pipeline)
-        self.assertNotIn("send_documents_to_targets(", pipeline)
+        self.assertLess(pipeline.index("send_subtitle_to_targets("),pipeline.index("render_subtitle_video("))
+        self.assertIn('result_kind="subtitles"',pipeline)
         self.assertIn("subtitle_downloads=downloads", pipeline)
         self.assertIn("translated_public_token", MAIN)
         self.assertIn("/api/public/download/", MAIN)

@@ -199,7 +199,7 @@ class TelegramDelivery:
             self.sleep(step)
             seconds -= step
 
-    def _request(self, lane, method, payload=None, video=None, cancelled=None, reading=False):
+    def _request(self, lane, method, payload=None, attachment=None, cancelled=None, reading=False):
         waited = 0
         result = Result(False, "invalid_response", "O Telegram não retornou uma confirmação válida. Verifique a conexão do servidor e tente novamente.")
         for attempt in range(4 if not reading else 2):
@@ -212,10 +212,13 @@ class TelegramDelivery:
                 body["chat_id"] = lane.chat
             try:
                 url = f"https://api.telegram.org/bot{lane.token}/{method}"
-                if video:
-                    with open(video, "rb") as handle:
+                if attachment:
+                    document = method == "sendDocument"
+                    field, mime = ("document", "application/x-subrip") if document else ("video", "video/mp4")
+                    with open(attachment, "rb") as handle:
                         form = {key: json.dumps(value, ensure_ascii=False) if isinstance(value, (list, dict)) else value for key, value in body.items()}
-                        response = self.post(url, data=form, files={"video": (Path(video).name, handle, "video/mp4")}, timeout=(15, 300))
+                        response = self.post(url, data=form, files={field: (Path(attachment).name, handle, mime)},
+                                             timeout=(10, 30) if document else (15, 300))
                 else:
                     response = self.post(url, json=body, timeout=(10, 30))
                 try:
@@ -301,6 +304,24 @@ class TelegramDelivery:
 
     def send_message(self, token, chat, markup):
         return self.enqueue_message(token, chat, markup).result()
+
+    def send_subtitle(self, token, chat, path, caption, cancelled=None):
+        """Send the SRT as a downloadable file in the same ordered lane as progress."""
+        def send(lane):
+            parts = iter(formatted_parts(caption, 1024))
+            text, entities = next(parts, ("", []))
+            result = self._request(lane, "sendDocument", {"caption": text, "caption_entities": entities},
+                                   path, cancelled)
+            self._record(lane, result, "sendDocument")
+            if result.ok:
+                for text, entities in parts:
+                    extra = self._request(lane, "sendMessage", {"text": text, "entities": entities,
+                                          "link_preview_options": {"is_disabled": True}}, cancelled=cancelled)
+                    self._record(lane, extra, "sendMessage")
+                    if not extra.ok:
+                        break
+            return result
+        return self._submit(token, chat, send).result()
 
     def send_video(self, token, chat, path, caption, cancelled=None):
         def send(lane):

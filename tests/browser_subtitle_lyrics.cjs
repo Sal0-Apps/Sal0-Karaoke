@@ -144,6 +144,27 @@ const srtDefaults = {text_color:'#FFFFFF',box_color:'#000000',box_opacity:65,fon
         assert.equal(field(submissions[4],'subtitle_only'),'true');
         assert.equal(field(submissions[4],'translation_language'),'pt-BR');
         assert.equal(field(submissions[4],'lyrics_text'),'');
+        assert.equal(field(submissions[4],'srt_only'),'false');
+
+        await newItem('subtitle');
+        const only = page.locator('#subtitleSrtOnly');
+        assert(!await only.isChecked());
+        await page.locator('label[for=subtitleSrtOnly]').click();
+        assert(await only.isChecked());
+        assert(!await page.locator('#subtitleVisualSummary').isVisible());
+        assert.equal((await page.locator('#subtitleSubmitBtn').textContent()).trim(),'Gerar apenas legenda');
+        for (const width of [320,390,1024]) {
+            await page.setViewportSize({width,height:900});
+            assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+            assert(await only.isVisible());
+        }
+        await page.setViewportSize({width:390,height:900});
+        await page.locator('#subtitleLibraryVideo').selectOption('B.mp4');
+        await page.locator('#subtitleSubmitBtn').click();
+        await page.waitForFunction(()=>!document.getElementById('subtitleSrtOnly').checked);
+        assert.equal(field(submissions[5],'srt_only'),'true');
+        assert.equal(field(submissions[5],'subtitle_only'),'true');
+        assert.equal(field(submissions[5],'app_base_url'),'http://karaoke.test');
 
         await page.locator('#tabBtnSettings').click();
         assert(await page.locator('#subtitleModeSettingsSection').isVisible());

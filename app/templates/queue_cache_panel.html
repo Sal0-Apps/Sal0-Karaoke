@@ -228,6 +228,8 @@ async function openCacheSettings(id, quick = false) {
             if (options[name] !== undefined) document.getElementById(field).value = String(options[name]);
         }
         renderCachedSubtitleStyle(options.subtitle_settings || {});
+        document.getElementById('subtitleSrtOnly').checked = options.srt_only === true;
+        refreshSubtitleOutput();
         document.getElementById('subtitleVisualSummary').textContent = 'Estilo desta execução restaurado. Altere os campos acima para a nova versão.';
     }
     const notice = document.getElementById('cachedRevisionNotice'); document.getElementById('creatorModeSwitch').after(notice); notice.hidden = false;

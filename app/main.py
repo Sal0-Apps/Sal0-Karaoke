@@ -3854,7 +3854,7 @@ def public_download(download_token: str):
     file_path = os.path.abspath(str(record.get("file_path") or ""))
     allowed_root = os.path.abspath("/data") + os.sep
     if not file_path.startswith(allowed_root) or not os.path.isfile(file_path):
-        raise HTTPException(status_code=404, detail="Vídeo removido ou indisponível.")
+        raise HTTPException(status_code=404, detail="Arquivo removido ou indisponível.")
     download_name = os.path.basename(record.get("filename") or "sal0_karaoke.mp4")
     return attachment_file_response(file_path, download_name)
 
@@ -4274,6 +4274,7 @@ def process_karaoke(
     easy_mode: bool = Form(False),
     easy_background_choice: str = Form("default"),
     subtitle_only: bool = Form(False),
+    srt_only: bool = Form(False),
     translation_language: str = Form("pt-BR"),
     cache_job_id: str = Form(""),
     subtitle_settings_json: str = Form(""),
@@ -4286,6 +4287,8 @@ def process_karaoke(
     """
     Recebe os arquivos enviados, valida a concorrência e inicia o pipeline em segundo plano.
     """
+    if srt_only and not subtitle_only:
+        raise HTTPException(status_code=400, detail="Apenas legenda está disponível no modo Legendar vídeo.")
     submission_owner = current_user.get("username")
     if submission_id and not queue_submissions.valid_id(submission_id):
         raise HTTPException(status_code=400, detail="Identificador de inclusão inválido.")
@@ -4769,7 +4772,7 @@ def process_karaoke(
                 if not os.path.exists(input_bg_path):
                     input_bg_path = None
 
-    if subtitle_only:
+    if subtitle_only and not srt_only:
         cached_background = next((os.path.join(cache_dir, name) for name in os.listdir(cache_dir)
             if name.startswith("subtitle_background.")), None)
         subtitle_background_path = cached_background or stage_subtitle_background(subtitle_settings, cache_dir)
@@ -4813,8 +4816,8 @@ def process_karaoke(
         "model": (model_labels.get(whisper_model, whisper_model) + " · " +
                   ("Áudio original" if transcribe_source == "original" else
                    "Voz principal isolada" if keep_backing_vocals else "Vocais separados")),
-        "mode": "Legendar vídeo" if subtitle_only else ("Modo Rápido" if easy_mode else "Modo Detalhado"),
-        "background": "Vídeo original · fundo padrão para áudio" if subtitle_only else background_summary,
+        "mode": ("Apenas legenda" if srt_only else "Legendar vídeo") if subtitle_only else ("Modo Rápido" if easy_mode else "Modo Detalhado"),
+        "background": "Sem vídeo" if srt_only else "Vídeo original · fundo padrão para áudio" if subtitle_only else background_summary,
     }
 
     pipeline = {
@@ -4852,8 +4855,9 @@ def process_karaoke(
         "cache_dir": cache_dir,
         "output_dir": user_paths["output"],
         "library_dir": library_dir,
-        "app_base_url": (app_base_url or "").strip(),
+        "app_base_url": (app_base_url or (source_job or {}).get("pipeline", {}).get("app_base_url") or "").strip(),
         "subtitle_only": subtitle_only,
+        "srt_only": srt_only,
         "translation_language": translation_language,
         "telegram_mode": "subtitle" if subtitle_only else "quick" if easy_mode else "detailed",
     }
@@ -4981,17 +4985,7 @@ def send_telegram_video_flow(
 
     def build_download_links() -> str:
         if subtitle_downloads is not None:
-            rows = []
-            for item in subtitle_downloads:
-                route = f"/api/public/download/{item['public_download_token']}"
-                anchors = []
-                for label, origin in (("Local", base_url), ("Externo", external_url)):
-                    if origin.strip():
-                        url = telegram_escape(f"{origin.rstrip('/')}{route}")
-                        anchors.append(f'<a href="{url}">{label}</a>')
-                if anchors:
-                    rows.append(f"<b>{telegram_escape(item['label'])}</b>: " + " · ".join(anchors))
-            return "\n".join(rows)
+            return telegram_preferences.subtitle_links(subtitle_downloads, base_url, external_url)
         if not public_download_token:
             return ""
         route = f"/api/public/download/{public_download_token}"
@@ -5140,6 +5134,44 @@ def send_video_to_targets(
         for target in attachments: deliver(target, preview if ready else "")
 
 
+def send_subtitle_to_targets(targets, path, title, label, downloads, base_url, external_url, srt_only):
+    """Deliver the ready SRT before rendering, independently of the MP4 preference."""
+    import process_manager as pm
+
+    links = telegram_preferences.subtitle_links(downloads, base_url, external_url)
+    seen = set()
+    for item in targets:
+        pm.check_cancelled()
+        try:
+            target = resolve_notification_target(item)
+            token, chat = target["telegram_token"], target["telegram_chat_id"]
+            if not token or not chat or (token, chat) in seen:
+                continue
+            seen.add((token, chat))
+            attach = telegram_preferences.allowed(target, "subtitle_file")
+            if not attach and not (srt_only and telegram_preferences.allowed(target, "completed")):
+                continue
+            block = links if telegram_preferences.allowed(target, "links") else ""
+            if not attach and not block:
+                continue
+            original = telegram_notice("📄", label, f"<b>{telegram_escape(title)}</b>", block)
+            caption = telegram_preferences.message(target, "subtitle_file" if attach else "completed",
+                original, links=block, stage=label, progress=100 if srt_only else 95)
+            if block and block not in caption:
+                caption += "\n" + block
+            if attach:
+                result = TELEGRAM_DELIVERY.send_subtitle(token, chat, path, caption, cancelled=pm.check_cancelled)
+                if result.ok or not block:
+                    continue
+                # An unconfirmed upload is never repeated. The link still works independently.
+                caption = telegram_notice("📄", "Baixar legenda", telegram_escape(title), block)
+            TELEGRAM_DELIVERY.send_message(token, chat, caption)
+        except InterruptedError:
+            raise
+        except Exception:
+            logger.warning("Falha ao enviar o SRT a um destino do Telegram. Arquivo preservado na Biblioteca.")
+
+
 def run_subtitle_srt_pipeline(
     input_media_path: str,
     orig_name: str,
@@ -5158,8 +5190,9 @@ def run_subtitle_srt_pipeline(
     processing_elapsed_callback=None,
     subtitle_settings: dict = None,
     subtitle_background_path: str = None,
+    srt_only: bool = False,
 ):
-    """Legendagem da fala com Whisper: MP4 embutido e SRTs independentes."""
+    """Transcreve e traduz a fala, com renderização de vídeo opcional."""
     import process_manager as pm
 
     os.makedirs(output_dir, exist_ok=True)
@@ -5375,9 +5408,8 @@ def run_subtitle_srt_pipeline(
                 library_dir,
                 translation_language,
             )
-            notify_targets(telegram_targets, telegram_notice("🌍", "SRT traduzido concluído",
-                f"🎞️ <b>{telegram_escape(orig_name)}</b>",
-                "📊 Progresso geral: <b>95%</b> · etapa atual: <b>100%</b>"), event='translation')
+            if not translated_filename:
+                raise RuntimeError("Não foi possível salvar a tradução na Biblioteca.")
         except InterruptedError:
             raise
         except Exception as exc:
@@ -5392,23 +5424,59 @@ def run_subtitle_srt_pipeline(
                     "✅ O SRT original foi preservado e continua disponível.",
                 ),
             event='errors')
-    save_stage_checkpoint(
-        cache_dir,
-        "subtitle_translation_finished",
-        "tradução opcional concluída" if translated_filename else "etapa de tradução encerrada",
-        95,
-        filename=translated_filename or "",
-        error=translation_error,
-        provider="libretranslate",
-        target=translation_language,
-    )
-
-    use_translation = bool(translated_filename and subtitle_settings["video_subtitle_source"] == "translated")
+    pm.check_cancelled()
+    use_translation = bool(translated_filename and (srt_only or subtitle_settings["video_subtitle_source"] == "translated"))
     primary_subtitle = translated_filename if use_translation else original_filename
     embedded_language = translation_language if use_translation else (transcription_info.get("language") or "original")
     embedded_label = f"tradução ({translation_language})" if use_translation else "idioma original"
-    original_public_token = create_public_download(owner_user, original_filename)
-    translated_public_token = create_public_download(owner_user, translated_filename) if translated_filename else None
+
+    def download_token(filename):
+        if not filename:
+            return None
+        try:
+            return create_public_download(owner_user, filename)
+        except OSError:
+            logger.warning("Não foi possível criar um link do SRT. O arquivo continua na Biblioteca.")
+            return None
+
+    original_public_token = download_token(original_filename)
+    translated_public_token = download_token(translated_filename)
+    downloads = [{"label": "SRT original", "public_download_token": original_public_token}]
+    if translated_filename:
+        downloads.append({"label": "SRT traduzido", "public_download_token": translated_public_token})
+
+    ready_file = translated_filename or (original_filename if srt_only else None)
+    if ready_file and telegram_targets and translation_checkpoint.get("notified_file") != ready_file:
+        update_state("processing", "Sending SRT to Telegram", 95, stage_detail="Enviando a legenda e os links disponíveis")
+        label = (f"Legenda traduzida ({translation_language})" if translated_filename else
+                 "Legenda original · tradução indisponível" if translation_error else "Legenda original")
+        send_subtitle_to_targets(telegram_targets, os.path.join(library_dir, "history", ready_file),
+            orig_name, label, downloads, telegram_base_url, telegram_external_url, srt_only)
+
+    save_stage_checkpoint(
+        cache_dir, "subtitle_translation_finished",
+        "tradução opcional concluída" if translated_filename else "etapa de tradução encerrada",
+        95, filename=translated_filename or "", error=translation_error,
+        provider="libretranslate", target=translation_language, notified_file=ready_file,
+    )
+
+    if srt_only:
+        pm.check_cancelled()
+        update_process_summary(background="Sem vídeo", lyrics=f"SRT · {embedded_label}")
+        if processing_elapsed_callback:
+            processing_elapsed_callback()
+        save_result_metadata(output_dir, orig_name, None,
+            subtitle_filename=primary_subtitle, subtitle_language=embedded_language,
+            original_subtitle_filename=original_filename, translated_subtitle_filename=translated_filename,
+            translation_error=translation_error, result_kind="subtitles")
+        update_state("done", "Subtitles ready", 100,
+            result_file=os.path.join(library_dir, "history", primary_subtitle),
+            subtitle_filename=primary_subtitle, original_subtitle_filename=original_filename,
+            translated_subtitle_filename=translated_filename or "", subtitle_language=embedded_language,
+            translation_error=translation_error, result_kind="subtitles",
+            public_download_token=translated_public_token or original_public_token)
+        return
+
     final_video = os.path.join(output_dir, "final_karaoke.mp4")
     pm.check_cancelled()
     has_video = media_has_motion_video(input_media_path)
@@ -5436,12 +5504,7 @@ def run_subtitle_srt_pipeline(
         translated_subtitle_filename=translated_filename,
         translation_error=translation_error, result_kind="subtitle_video")
     total_processing_seconds = processing_elapsed_callback() if processing_elapsed_callback else 0
-    downloads = [
-        {"label": "SRT original", "public_download_token": original_public_token},
-        {"label": "Vídeo", "public_download_token": public_token},
-    ]
-    if translated_filename:
-        downloads.append({"label": "SRT traduzido", "public_download_token": translated_public_token})
+    downloads = [downloads[0], {"label": "Vídeo", "public_download_token": public_token}, *downloads[1:]]
     update_state("processing", "Sending subtitle video to Telegram", 99,
         stage_detail="Preparando o vídeo compactado e os links dos arquivos originais")
     send_video_to_targets(telegram_targets, final_video, orig_name, video_history_filename,
@@ -5493,6 +5556,7 @@ def run_pipeline(
     translation_language: str = "pt-BR",
     save_to_library: bool = False,
     telegram_mode: str = "detailed",
+    srt_only: bool = False,
 ):
     """Pipeline principal de processamento sequencial."""
     if not subtitle_only:
@@ -5718,6 +5782,7 @@ def run_pipeline(
                 processing_elapsed_callback=persist_total_processing_seconds,
                 subtitle_settings=subtitle_settings,
                 subtitle_background_path=subtitle_background_path,
+                srt_only=srt_only,
             )
             return
 

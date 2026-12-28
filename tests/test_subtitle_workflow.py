@@ -57,7 +57,8 @@ class SubtitleSettingsTests(unittest.TestCase):
 
 class SubtitlePipelineTests(unittest.TestCase):
     def run_pipeline(self, preference='translated', target='pt-BR', failed=False, checkpoint=False,
-                     fresh=False, draft=False, reviewed=False):
+                     fresh=False, draft=False, reviewed=False, srt_only=False, targets=None,
+                     already_sent=False):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         root = Path(directory.name)
@@ -70,6 +71,10 @@ class SubtitlePipelineTests(unittest.TestCase):
             {'whisper_model':'medium','enable_vad':True,'transcription_preset':'difficult',
              'whisper_audio_version':4,'whisper_quality_mode':'max_quality'}}))
         checkpoints = {}
+        if already_sent:
+            (history / 'pt-BR.srt').write_text('Tradução preservada')
+            checkpoints['subtitle_translation_finished'] = dict(filename='pt-BR.srt', target='pt-BR',
+                provider='libretranslate', notified_file='pt-BR.srt')
         if fresh:
             (cache / 'subtitle_segments_original.json').unlink()
             (cache / 'subtitle_info_original.json').unlink()
@@ -108,10 +113,10 @@ class SubtitlePipelineTests(unittest.TestCase):
             media_has_motion_video=lambda _:True, render_subtitle_video=render,
             save_video_to_history=lambda *args,**kwargs:'Video - Legendado.mp4',
             save_result_metadata=Mock(), send_video_to_targets=delivery,
-            send_documents_to_targets=Mock())
+            send_subtitle_to_targets=Mock(side_effect=lambda *args: self.assertEqual(rendered, [])))
         with patch('process_manager.check_cancelled'):
             pipeline('source.mp4','Lecture','medium',True,'difficult',reviewed,target,{'username':'owner'},
-                     str(cache),str(output),str(root / 'library'),[],subtitle_settings={'video_subtitle_source':preference})
+                     str(cache),str(output),str(root / 'library'),targets or [],srt_only=srt_only,subtitle_settings={'video_subtitle_source':preference})
         acoustic_review.assert_not_called()
         return rendered, state.call_args.kwargs, delivery, pipeline.__globals__
 
@@ -130,6 +135,41 @@ class SubtitlePipelineTests(unittest.TestCase):
         self.assertEqual(state['subtitle_language'], 'pt-BR')
         self.assertEqual([d['label'] for d in delivery.call_args.kwargs['subtitle_downloads']], ['SRT original','Vídeo','SRT traduzido'])
 
+    def test_translated_document_precedes_render_even_when_video_uses_original(self):
+        rendered, state, video, scope = self.run_pipeline(preference='original', targets=[{}])
+        args = scope['send_subtitle_to_targets'].call_args.args
+        self.assertEqual(Path(args[1]).read_text(), 'Olá, mundo')
+        self.assertEqual([i['label'] for i in args[4]], ['SRT original','SRT traduzido'])
+        self.assertEqual(rendered[0][0], 'Hello world')
+        video.assert_called_once()
+
+    def test_srt_only_stops_before_video_and_keeps_downloads(self):
+        for target, failed in [('pt-BR',False), ('original',False), ('pt-BR',True)]:
+            with self.subTest(target=target,failed=failed):
+                rendered, state, video, scope = self.run_pipeline(target=target,failed=failed,
+                    srt_only=True,preference='original',targets=[{}])
+                self.assertEqual(rendered, [])
+                video.assert_not_called()
+                self.assertEqual(state['result_kind'],'subtitles')
+                translated = not failed and target != 'original'
+                filename = 'pt-BR.srt' if translated else 'en.srt'
+                self.assertEqual(state['subtitle_filename'],filename)
+                self.assertEqual(state['public_download_token'],filename+'-token')
+                self.assertTrue(Path(state['result_file']).is_file())
+                self.assertEqual(bool(state['translation_error']),failed)
+                self.assertEqual(scope['save_result_metadata'].call_args.kwargs['result_kind'],'subtitles')
+                self.assertIsNone(scope['save_result_metadata'].call_args.args[2])
+                scope['send_subtitle_to_targets'].assert_called_once()
+                args=scope['send_subtitle_to_targets'].call_args.args
+                self.assertEqual(Path(args[1]).name,filename)
+                self.assertEqual(len(args[4]), 2 if translated else 1)
+
+    def test_resume_skips_document_already_sent_by_this_job(self):
+        _, state, video, scope = self.run_pipeline(already_sent=True,targets=[{}])
+        scope['send_subtitle_to_targets'].assert_not_called()
+        self.assertEqual(state['translated_subtitle_filename'],'pt-BR.srt')
+        video.assert_called_once()
+
     def test_admin_original_preference_keeps_translated_download(self):
         rendered, state, delivery, _ = self.run_pipeline(preference='original')
         self.assertEqual(rendered[0][0], 'Hello world')
@@ -144,7 +184,7 @@ class SubtitlePipelineTests(unittest.TestCase):
         self.assertEqual(state['translated_subtitle_filename'], '')
         self.assertIn('indisponível', state['translation_error'])
         self.assertEqual(len(delivery.call_args.kwargs['subtitle_downloads']), 2)
-        scope['send_documents_to_targets'].assert_not_called()
+        scope['send_subtitle_to_targets'].assert_not_called()
 
     def test_no_translation_uses_original_and_reports_its_language(self):
         rendered, state, _, _ = self.run_pipeline(target='original')
@@ -196,6 +236,55 @@ class SubtitleRenderingTests(unittest.TestCase):
 
 
 class SubtitleTelegramTests(unittest.TestCase):
+    def send_srt(self, policy=None, reject=False, only=True):
+        calls=[]
+        def post(url, **kwargs):
+            if url.endswith('sendDocument'):
+                name, file, mime = kwargs['files']['document']
+                calls.append(('document',name,file.read(),mime,kwargs['data']))
+                if reject:
+                    return Mock(status_code=400,json=lambda:{'ok':False,'error_code':400})
+            else:
+                calls.append(('message',kwargs['json']))
+            return Mock(status_code=200,json=lambda:{'ok':True,'result':{'message_id':42}})
+        delivery=TelegramDelivery(post=post,sleep=lambda _:None)
+        target=dict(telegram_token='bot',telegram_chat_id='-1001',_mode='subtitle',_title='A < B',
+                    notification_policy=policy)
+        notice=load_function('telegram_notice',telegram_escape=html.escape)
+        send=load_function('send_subtitle_to_targets',resolve_notification_target=lambda _:target,
+            telegram_notice=notice,telegram_escape=html.escape,TELEGRAM_DELIVERY=delivery)
+        with tempfile.TemporaryDirectory() as folder:
+            file=Path(folder)/'A - Legenda pt-BR.srt'
+            file.write_text('Olá')
+            send([{},{}],str(file),'A < B','Tradução pronta',
+                [{'label':'SRT original','public_download_token':'orig'},
+                 {'label':'SRT traduzido','public_download_token':'trad'}],
+                'http://local/','https://remote',only)
+        return calls
+
+    def test_srt_file_and_both_download_routes_arrive_together_once(self):
+        for only in (True,False):
+            calls=self.send_srt({'modes':{'subtitle':{'video':False}}},only=only)
+            self.assertEqual(len(calls),1)
+            kind,name,content,mime,body=calls[0]
+            self.assertEqual((kind,name,content,mime),('document','A - Legenda pt-BR.srt','Olá'.encode(),'application/x-subrip'))
+            self.assertIn('A < B',body['caption'])
+            self.assertEqual(body['chat_id'],'-1001')
+            entities=json.loads(body['caption_entities'])
+            self.assertEqual({e['url'] for e in entities if e['type']=='text_link'},
+                {base+'/api/public/download/'+token for base in ('http://local','https://remote') for token in ('orig','trad')})
+
+    def test_preferences_and_link_fallback(self):
+        self.assertEqual(self.send_srt({'enabled':False}),[])
+        off={'modes':{'subtitle':{'subtitle_file':False}}}
+        self.assertEqual(self.send_srt(off,only=False),[])
+        self.assertEqual(self.send_srt(off)[0][0],'message')
+        no_links=self.send_srt({'modes':{'subtitle':{'links':False}}})
+        self.assertNotIn('text_link',no_links[0][-1]['caption_entities'])
+        calls=self.send_srt(reject=True)
+        self.assertEqual([c[0] for c in calls],['document','message'])
+        self.assertIn('https://remote/api/public/download/trad',[e.get('url') for e in calls[1][1]['entities']])
+
     def test_owner_and_admin_share_one_preview_encoding(self):
         delivered=[]
         def compress(source,destination,*args,**kwargs):

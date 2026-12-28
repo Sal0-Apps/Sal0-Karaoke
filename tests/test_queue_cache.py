@@ -462,6 +462,22 @@ class QueueCacheTests(unittest.TestCase):
         self.assertEqual([w['start'] for w in updated[0]['words']], [10.2, 11.7])
         self.assertEqual(updated[0]['words'][0]['alignment_score'], .91)
 
+    def test_srt_only_reprocess_keeps_choice_and_download_origin_without_staging_background(self):
+        self.job('A',subtitle=True)
+        self.scope['stage_subtitle_background']=Mock(side_effect=AssertionError('No MP4 requested'))
+        result=self.client.post('/api/process',data={'cache_job_id':'A','subtitle_only':'true',
+            'srt_only':'true','app_base_url':'http://local:7860'})
+        self.assertEqual(result.status_code,200,result.text)
+        job=self.queue[-1]
+        self.assertTrue(job['pipeline']['srt_only'])
+        self.assertIsNone(job['pipeline']['subtitle_background_path'])
+        self.assertTrue(queue_cache.public_options(job)['srt_only'])
+        response=self.client.post('/api/queue-cache/'+job['id']+'/reprocess')
+        self.assertEqual(response.status_code,200,response.text)
+        self.assertTrue(self.queue[-1]['pipeline']['srt_only'])
+        self.assertEqual(self.queue[-1]['pipeline']['app_base_url'],'http://local:7860')
+        self.assertEqual(self.client.post('/api/process',data={'srt_only':'true'}).status_code,400)
+
     def test_new_revision_drops_render_srt_and_translation_checkpoints(self):
         a=self.job('A',subtitle=True);cache=Path(a['pipeline']['cache_dir'])
         (cache/'stage_checkpoints.json').write_text(json.dumps({'active_processing_seconds':500,'completed_stages':{'subtitle_transcription_ready':{},'subtitle_original_ready':{'filename':'old.srt'},'subtitle_translation_finished':{},'video_rendered':{}}}))

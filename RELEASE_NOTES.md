@@ -1,3 +1,9 @@
+## 12.8.6 — Legenda em SRT e entrega pelo Telegram
+
+- Em **Legendar vídeo**, marque **Apenas legenda (SRT)** para baixar as legendas sem esperar pela criação de um MP4.
+- O grupo configurado no Telegram recebe por padrão o arquivo traduzido e os links de download assim que a tradução termina, mesmo quando o vídeo ainda será criado.
+- Se você pedir apenas a legenda e não houver tradução, o grupo recebe o SRT original. Os arquivos ficam disponíveis em Resultados e na Biblioteca.
+
 ## 12.8.5 — Personalização e títulos da fila
 
 - No modo Rápido, abra a letra-guia antes de Personalizar. As opções de publicação no YouTube, playlists e título ficam dentro de Personalizar.

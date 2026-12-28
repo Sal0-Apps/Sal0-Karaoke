@@ -252,11 +252,23 @@ const activeJob = () => ({id: 'active', status: 'processing', title: 'Música em
             await page.locator('#'+input).fill('https://youtu.be/abcdefghijk');
             baseline=submissions.length;
             const jobCount=jobs.length;
-            if (mode === 'subtitle') confirmationFailures=1;
+            if (mode === 'subtitle') {
+                confirmationFailures=1;
+                assert(!await page.locator('#subtitleSrtOnly').isChecked());
+                await page.locator('label[for="subtitleSrtOnly"]').click();
+                assert(await page.locator('#subtitleSrtOnly').isChecked());
+                assert(!await page.locator('#subtitleVisualSummary').isVisible());
+                assert((await page.locator('#subtitleSubmitBtn').textContent()).includes('Gerar apenas legenda'));
+            }
             await page.locator('#'+button).click();
             await untilSubmitted(baseline + 1); await loadingVisible();
             assert(submissions[baseline].encoded, mode+' link must use regular form encoding');
             assert.equal(submissions[baseline].fields.youtube_url, 'https://youtu.be/abcdefghijk');
+            if (mode === 'subtitle') {
+                assert.equal(submissions[baseline].fields.srt_only, 'true');
+                assert.equal(submissions[baseline].fields.subtitle_only, 'true');
+                assert.equal(submissions[baseline].fields.app_base_url, 'http://karaoke.test');
+            }
             assert.equal(submissions[baseline].fields.source_title, 'Artista - Música', mode+' must submit the current link title');
             await pending.shift()(200, undefined, failure);
             if (mode !== 'easy') {
