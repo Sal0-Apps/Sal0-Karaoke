@@ -28,6 +28,80 @@ class RenewalTests(unittest.TestCase):
             video=str(self.video), upload_uri='https://www.googleapis.com/upload/youtube/v3/videos?upload_id=expired', progress=43)
         self.publisher.save('jobs.json', [self.job])
 
+    def grant(self, expires):
+        self.token.update(oauth_client={'client_id':'client','client_secret':'secret'},expires_at=expires)
+        self.publisher.save('token.json',self.token)
+
+    def test_idle_server_refreshes_before_expiry_once_and_preserves_rotation(self):
+        self.grant(1450)
+        with patch('youtube_publisher.time.time',return_value=1000) as clock, patch(
+                'youtube_publisher.requests.post',return_value=response(data={'access_token':'new','refresh_token':'fresh'})) as post:
+            self.assertEqual(self.publisher.maintain_connection(),150)
+            post.assert_not_called()
+            clock.return_value=1151
+            self.assertEqual(self.publisher.maintain_connection(),3300)
+            self.assertEqual(self.publisher.maintain_connection(),3300)
+            self.assertEqual(self.publisher.token()['refresh_token'],'fresh')
+            self.assertFalse(post.call_args.kwargs['allow_redirects'])
+            post.assert_called_once()
+
+    def test_network_retry_resumes_only_pending_oauth_without_recreating_sessions(self):
+        import requests
+        self.grant(999)
+        other=dict(self.job,id='other',status='error',error_kind='api_error')
+        self.publisher.save('jobs.json',[self.job,other])
+        with patch('youtube_publisher.time.time',return_value=1000) as clock, patch(
+                'youtube_publisher.requests.post',side_effect=[requests.Timeout('sensitive'),response(503),response(data={'access_token':'new'})]) as post, patch.object(
+                self.publisher,'publish',side_effect=lambda job:self.publisher.token()), patch.object(self.publisher,'start') as start:
+            self.publisher.work()
+            waiting=self.publisher.read('jobs.json')[0]
+            self.assertEqual(waiting['error_kind'],'refresh_pending')
+            self.assertNotIn('sensitive',waiting['error'])
+            self.assertEqual(self.publisher.maintain_connection(),60)
+            clock.return_value=1060
+            self.assertEqual(self.publisher.maintain_connection(),120)
+            clock.return_value=1180
+            self.publisher.maintain_connection()
+            self.publisher.maintain_connection()
+            start.assert_called_once()
+            self.assertEqual(post.call_count,3)
+        jobs=self.publisher.read('jobs.json')
+        self.assertEqual([job['status'] for job in jobs],['queued','error'])
+        self.assertEqual(jobs[0]['upload_uri'],self.job['upload_uri'])
+        self.assertEqual(self.publisher.read('token.json')['refresh_token'],'private-refresh')
+
+    def test_revoked_consent_keeps_jobs_and_stops_automatic_requests(self):
+        self.grant(0)
+        with patch('youtube_publisher.requests.post',return_value=response(400,{'error':'invalid_grant'})) as post:
+            self.publisher.maintain_connection()
+            self.publisher.maintain_connection()
+            self.assertTrue(self.publisher.read('token.json').get('auth_error'))
+            post.assert_called_once()
+            self.assertEqual(self.publisher.read('jobs.json')[0]['upload_uri'],self.job['upload_uri'])
+
+    def test_background_worker_wakes_on_consent_and_stops_cleanly(self):
+        self.publisher.root.joinpath('token.json').unlink()
+        ready=threading.Event()
+        def renew(*args,**kwargs):
+            ready.set()
+            return response(data={'access_token':'new','refresh_token':''})
+        with patch('youtube_publisher.requests.post',side_effect=renew) as post:
+            self.publisher.start_renewal()
+            worker=self.publisher._renew_thread
+            try:
+                self.publisher.start_renewal()
+                self.assertIs(self.publisher._renew_thread,worker)
+                self.grant(0)
+                self.assertTrue(ready.wait(2))
+            finally:
+                self.publisher.stop_renewal()
+                worker.join(2)
+            self.assertFalse(worker.is_alive())
+            post.assert_called_once()
+        token=self.publisher.read('token.json')
+        self.assertEqual(token['access_token'],'new')
+        self.assertEqual(token['refresh_token'],'private-refresh')
+
     def wait_alert(self):
         deadline = time.monotonic()+3
         while self.publisher._auth_alert_pending and time.monotonic() < deadline:

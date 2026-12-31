@@ -1,3 +1,9 @@
+## 12.8.7 — Acesso ao YouTube
+
+- O canal renova a autorização antes do vencimento em segundo plano. Se a renovação falhar por falta de rede, o Sal0 repete a tentativa e retoma os envios afetados do mesmo canal.
+- Downloads tentam acesso público e usam a sessão salva quando necessário. O Sal0 preserva as atualizações de sessão fornecidas pelo YouTube durante o uso.
+- O painel aceita cookies em TXT e JSON, mostra o resultado da última consulta e protege a sessão anterior quando a importação falha. Se o Google exigir uma nova autorização ou confirmação humana, o painel avisa.
+
 ## 12.8.6 — Legenda em SRT e entrega pelo Telegram
 
 - Em **Legendar vídeo**, marque **Apenas legenda (SRT)** para baixar as legendas sem esperar pela criação de um MP4.

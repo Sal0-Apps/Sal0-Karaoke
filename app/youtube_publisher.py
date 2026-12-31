@@ -70,6 +70,9 @@ class YouTubePublisher:
         self.on_published = None
         self.on_auth_required = None
         self._auth_alert_pending = set()
+        self._renew_wake = threading.Event()
+        self._renew_stop = threading.Event()
+        self._renew_thread = None
 
     def notify_auth_required(self, message=None):
         """Notify administrators once per expired grant; delivery never blocks uploads."""
@@ -114,10 +117,13 @@ class YouTubePublisher:
         with self.lock:
             jobs = self.read('jobs.json', [])
             if any(job.get('channel_id') != token['channel_id'] and
-                   job.get('status') in {'queued', 'uploading', 'finalizing', 'auth_required'} for job in jobs):
+                   (job.get('status') in {'queued', 'uploading', 'finalizing', 'auth_required'} or
+                    job.get('error_kind') == 'refresh_pending') for job in jobs):
                 raise PublicationError('Há envios pendentes para outro canal. Reconecte a mesma conta para retomá-los.')
             token.pop('auth_error', None)
             token.pop('refresh_retry_at', None)
+            token.pop('refresh_failures', None)
+            token.pop('access_rejected', None)
             token.pop('auth_alert_episode', None)
             token.pop('auth_alert_notified_at', None)
             token['checked_at'] = time.time()
@@ -127,7 +133,7 @@ class YouTubePublisher:
             for job in jobs:
                 # Keep the resumable session and any confirmed video ID intact.
                 recoverable = (job.get('status') == 'auth_required' or
-                    job.get('status') == 'error' and (job.get('error_kind') in {'auth_required', 'upload_session_expired'} or
+                    job.get('status') == 'error' and (job.get('error_kind') in {'auth_required', 'upload_session_expired', 'refresh_pending'} or
                     job.get('error') in {'A sessão de envio expirou ou foi recusada. Verifique o canal antes de iniciar outro envio.',
                                          'Não foi possível retomar a sessão. Verifique o canal antes de reenviar.'}))
                 if recoverable and job.get('channel_id') == token['channel_id']:
@@ -152,6 +158,8 @@ class YouTubePublisher:
             updated = json_object(response)
             if not updated.get('access_token'):
                 raise PublicationError('O Google não retornou um acesso válido. Tente reconectar.', 'auth_required')
+            if not updated.get('refresh_token'):
+                updated.pop('refresh_token', None)
             token.update(updated)
             expires_at = time.time() + updated.get('expires_in', 3600)
             token['expires_at'] = expires_at
@@ -171,6 +179,8 @@ class YouTubePublisher:
     def save(self, name, value):
         with self.lock:
             write_private_json(self.root / name, value)
+            if name == 'token.json' and threading.current_thread() is not self._renew_thread:
+                self._renew_wake.set()
 
     def client_config(self):
         config = {key: os.environ.get(env, '').strip() for key, env in (
@@ -276,11 +286,24 @@ class YouTubePublisher:
         if not {SCOPE, DEVICE_SCOPE}.intersection(str(scopes).split()):
             raise PublicationError('A autorização não permite gerenciar vídeos e playlists. Gere um novo arquivo no assistente e permita o acesso solicitado.')
         item = self.confirm_channel(token['access_token'])
-        token.update(refresh_token=data['refresh_token'], channel_id=item['id'],
+        token.update(refresh_token=token.get('refresh_token') or data['refresh_token'], channel_id=item['id'],
             channel_title=item['snippet']['title'], expires_at=time.time() + token.get('expires_in', 3600),
             desktop_client={key: data[key] for key in ('client_id', 'client_secret')})
         self.save_authorization(token)
         return token['channel_title']
+
+    @staticmethod
+    def _refresh_due(token):
+        retry = token.get('refresh_retry_at', 0)
+        if retry:
+            return retry
+        return token.get('renew_at', token.get('expires_at', 0) - 300)
+
+    def _delay_refresh(self, token):
+        failures = min(5, token.get('refresh_failures', 0) + 1)
+        token.update(refresh_failures=failures,
+                     refresh_retry_at=time.time() + min(900, 60 * 2 ** (failures - 1)))
+        self.save('token.json', token)
 
     def token(self, force_refresh=False):
         with self.lock:
@@ -290,35 +313,110 @@ class YouTubePublisher:
             if token.get('auth_error') and not force_refresh:
                 self.notify_auth_required(token['auth_error'])
                 raise PublicationError(token['auth_error'], 'auth_required')
-            if token.get('refresh_retry_at', 0) > time.time() and not force_refresh:
-                raise PublicationError('O Google não respondeu à renovação. Use Verificar e renovar para tentar novamente.', 'retry_later')
-            if force_refresh or token.get('expires_at', 0) <= time.time() + 60:
-                config = token.get('oauth_client') or token.get('desktop_client') or self.client_config()
+            now = time.time()
+            if not force_refresh:
+                if token.get('refresh_retry_at', 0) > now:
+                    if token.get('access_token') and token.get('expires_at', 0) > now + 60 and not token.get('access_rejected'):
+                        return token
+                    error = PublicationError('O Sal0 tentará renovar o canal automaticamente.', 'retry_later')
+                    error.refresh_pending = True
+                    raise error
+                if (token.get('access_token') and token.get('expires_at', 0) > now + 60
+                        and not token.get('refresh_retry_at')):
+                    return token
+            config = token.get('oauth_client') or token.get('desktop_client') or self.client_config()
+            try:
                 response = requests.post('https://oauth2.googleapis.com/token', data={
                     'client_id': config['client_id'], 'client_secret': config['client_secret'],
-                    'refresh_token': token['refresh_token'], 'grant_type': 'refresh_token'}, timeout=30)
+                    'refresh_token': token['refresh_token'], 'grant_type': 'refresh_token'},
+                    timeout=30, allow_redirects=False)
                 if response.status_code != 200:
-                    error = oauth_error(response)
-                    if error.kind == 'auth_required':
-                        token['auth_error'] = str(error)
-                    else:
-                        token['refresh_retry_at'] = time.time() + 60
-                    self.save('token.json', token)
-                    if error.kind == 'auth_required':
-                        self.notify_auth_required(str(error))
-                    raise error
+                    raise oauth_error(response)
                 updated = json_object(response)
-                if not updated.get('access_token'):
-                    raise PublicationError('O Google não retornou uma autorização válida. Tente verificar novamente.', 'retry_later')
-                token.update(updated)
-                token['expires_at'] = time.time() + updated.get('expires_in', 3600)
-                token['checked_at'] = time.time()
-                token.pop('auth_error', None)
-                token.pop('refresh_retry_at', None)
-                token.pop('auth_alert_episode', None)
-                token.pop('auth_alert_notified_at', None)
-                self.save('token.json', token)
+                lifetime = updated.get('expires_in', 3600)
+                if (not isinstance(updated.get('access_token'), str) or not updated['access_token']
+                        or type(lifetime) not in (int, float) or not 0 < lifetime <= 31536000):
+                    raise PublicationError('Resposta inválida do Google. A renovação será repetida automaticamente.', 'retry_later')
+            except requests.RequestException as error:
+                error.refresh_pending = True
+                self._delay_refresh(token)
+                raise
+            except PublicationError as error:
+                if error.kind == 'auth_required':
+                    self.notify_auth_required(str(error))
+                else:
+                    error.refresh_pending = error.kind == 'retry_later'
+                    self._delay_refresh(token)
+                raise
+            # A refresh normally returns only an access token. Keep the offline
+            # grant and channel identity unless Google rotates the refresh token.
+            now = time.time()
+            fresh = updated.get('refresh_token')
+            if isinstance(fresh, str) and fresh.strip():
+                token['refresh_token'] = fresh
+            token.update(access_token=updated['access_token'], expires_in=lifetime,
+                         expires_at=now + lifetime, checked_at=now,
+                         renew_at=now + lifetime - min(300, lifetime * .2))
+            for key in ('auth_error', 'refresh_retry_at', 'refresh_failures', 'auth_alert_episode',
+                        'auth_alert_notified_at', 'access_rejected'):
+                token.pop(key, None)
+            self.save('token.json', token)
             return token
+
+    def maintain_connection(self):
+        """Renew off the UI thread, without polling playlists or publishing anything new."""
+        with self.lock:
+            token = self.read('token.json')
+            if not token.get('refresh_token') or not token.get('channel_id'):
+                return 3600
+            if token.get('auth_error'):
+                if self.on_auth_required and not token.get('auth_alert_notified_at'):
+                    self.notify_auth_required(token['auth_error'])
+                return 3600
+            if self._refresh_due(token) <= time.time():
+                try:
+                    token = self.token(force_refresh=True)
+                except (PublicationError, requests.RequestException):
+                    token = self.read('token.json')
+                    if token.get('auth_error'):
+                        return 3600
+                    return max(15, token.get('refresh_retry_at', time.time() + 900) - time.time())
+            if not token.get('refresh_retry_at'):
+                jobs = self.read('jobs.json', [])
+                resumed = False
+                for job in jobs:
+                    if (job.get('status') == 'error' and job.get('error_kind') == 'refresh_pending'
+                            and job.get('channel_id') == token['channel_id']):
+                        job.update(status='queued', error=None, error_kind=None)
+                        resumed = True
+                if resumed:
+                    self.save('jobs.json', jobs)
+                    self.start()
+            return max(15, self._refresh_due(token) - time.time())
+
+    def _renew_loop(self):
+        while not self._renew_stop.is_set():
+            self._renew_wake.clear()
+            try:
+                delay = self.maintain_connection()
+            except Exception as exc:
+                logger.warning('Renovação do canal adiada (%s).', type(exc).__name__)
+                delay = 300
+            if self._renew_stop.is_set():
+                return
+            self._renew_wake.wait(min(3600, delay))
+
+    def start_renewal(self):
+        with self.lock:
+            if self._renew_thread and self._renew_thread.is_alive():
+                return
+            self._renew_stop.clear()
+            self._renew_thread = threading.Thread(target=self._renew_loop, name='youtube-renewal', daemon=True)
+            self._renew_thread.start()
+
+    def stop_renewal(self):
+        self._renew_stop.set()
+        self._renew_wake.set()
 
     def connection_status(self, force=False):
         # Do not overwrite a newly approved grant with a delayed check result.
@@ -339,6 +437,7 @@ class YouTubePublisher:
                     raise PublicationError('A conta autorizada mudou de canal. Reconecte e confira o destino.', 'auth_required')
                 self.save_authorization(token)
             result.update(connected=True, channel_title=token.get('channel_title', ''),
+                renew_at=self._refresh_due(token), retry_pending=bool(token.get('refresh_retry_at')),
                 connection_state='connected', message='Canal conectado: ' + token.get('channel_title', ''), recovery=None)
         except PublicationError as error:
             if error.kind == 'auth_required':
@@ -351,12 +450,13 @@ class YouTubePublisher:
                 if latest.get('refresh_retry_at', 0) <= time.time():
                     latest['refresh_retry_at'] = time.time() + 60
                     self.save('token.json', latest)
-            result.update(connection_state=error.kind, message=str(error), recovery=error.kind)
+            retrying = error.kind == 'retry_later' and not self.read('token.json').get('auth_error')
+            result.update(connection_state=error.kind, message=str(error), recovery=error.kind, retry_pending=retrying)
         except requests.RequestException:
             latest = self.read('token.json')
-            latest['refresh_retry_at'] = time.time() + 60
-            self.save('token.json', latest)
-            result.update(connection_state='network_error', message='O Google não respondeu. Sua autorização foi preservada; tente Verificar e renovar.', recovery='retry_later')
+            if latest.get('refresh_retry_at', 0) <= time.time():
+                self._delay_refresh(latest)
+            result.update(connection_state='network_error', message='O Google não respondeu. Sua autorização foi preservada. O Sal0 tentará novamente.', recovery='retry_later', retry_pending=not latest.get('auth_error'))
         return result
 
     def authenticated_request(self, method, url, timeout, **kwargs):
@@ -373,7 +473,19 @@ class YouTubePublisher:
         for attempt in range(2):
             if attempt and body_position is not None:
                 body.seek(body_position)
-            headers['Authorization'] = 'Bearer ' + self.token(force_refresh=bool(attempt))['access_token']
+            with self.lock:
+                refresh = False
+                if attempt:
+                    live = self.read('token.json')
+                    if live.get('grant_revision') != grant_revision:
+                        raise PublicationError('A autorização mudou durante a operação.', 'auth_required')
+                    if live.get('access_token') == token['access_token']:
+                        refresh = True
+                        live['access_rejected'] = True
+                        self.save('token.json', live)
+                token = self.token(force_refresh=refresh)
+                grant_revision = token.get('grant_revision')
+            headers['Authorization'] = 'Bearer ' + token['access_token']
             response = requests.request(method, url, headers=headers, timeout=timeout, **kwargs)
             if response.status_code == 403:
                 try:
@@ -384,15 +496,17 @@ class YouTubePublisher:
                     raise PublicationError('A cota diária do YouTube foi atingida. Aguarde a renovação; sua conexão foi preservada.', 'quota_exceeded')
                 if reason == 'insufficientPermissions':
                     message = 'O Google não permitiu o envio. Reconecte o canal e permita o acesso solicitado.'
-                    self.notify_auth_required(message)
+                    with self.lock:
+                        if self.read('token.json').get('grant_revision') == grant_revision:
+                            self.notify_auth_required(message)
                     raise PublicationError(message, 'auth_required')
             if response.status_code != 401:
                 return response
-        token = self.read('token.json')
-        token['auth_error'] = 'O Google recusou o acesso ao canal. Use Reconectar canal no app.'
-        self.save('token.json', token)
-        self.notify_auth_required(token['auth_error'])
-        raise PublicationError(token['auth_error'], 'auth_required')
+        message = 'O Google recusou o acesso ao canal. Use Reconectar canal no app.'
+        with self.lock:
+            if self.read('token.json').get('grant_revision') == grant_revision:
+                self.notify_auth_required(message)
+        raise PublicationError(message, 'auth_required')
 
     def api(self, method, path, validate=None, **kwargs):
         reading = method.upper() == 'GET'
@@ -424,11 +538,13 @@ class YouTubePublisher:
                 if validate:
                     validate(payload)
                 return payload
-            except requests.RequestException:
+            except requests.RequestException as error:
+                if getattr(error, 'refresh_pending', False):
+                    raise
                 if not reading or attempt:
                     raise PublicationError('O YouTube não respondeu. Tente atualizar o painel novamente.', 'retry_later') from None
             except PublicationError as error:
-                if not reading or attempt or error.kind != 'retry_later':
+                if getattr(error, 'refresh_pending', False) or not reading or attempt or error.kind != 'retry_later':
                     raise
 
     @staticmethod
@@ -684,7 +800,7 @@ class YouTubePublisher:
 
     @staticmethod
     def public_job(job):
-        return {key: job.get(key) for key in ('id', 'title', 'privacy', 'playlist_id', 'status', 'progress',
+        return {key: job.get(key) for key in ('id', 'title', 'privacy', 'playlist_id', 'status', 'progress', 'error_kind',
                                              'video_id', 'actual_privacy', 'error', 'created_at', 'playlist_ids', 'replaces_video_id', 'replacement_done')}
 
     def checkpoint(self, job, **updates):
@@ -913,6 +1029,10 @@ class YouTubePublisher:
                             # Consent completed while the old attempt was returning its error.
                             self.checkpoint(job, status='queued', error=None, error_kind=None)
                             continue
+                        if getattr(error, 'refresh_pending', False):
+                            kind = 'refresh_pending'
+                            message = 'Aguardando a renovação automática do canal.'
+                            self._renew_wake.set()
                         self.checkpoint(job, status='auth_required' if kind == 'auth_required' else 'error', error=message, error_kind=kind)
                         if kind == 'auth_required':
                             self.notify_auth_required(message)
@@ -1071,6 +1191,11 @@ def install_routes(app, get_current_user, require_admin, resolve_video, check_ad
 
     @app.on_event('startup')
     def resume_uploads():
+        publisher.start_renewal()
         publisher.start()
+
+    @app.on_event('shutdown')
+    def stop_renewal():
+        publisher.stop_renewal()
 
     return publisher

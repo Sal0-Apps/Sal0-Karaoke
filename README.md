@@ -146,7 +146,9 @@ No Android, **Configurações do app** fica na faixa inferior, inclusive quando 
 
 O administrador conecta ou reconecta o canal em **Ajustes → Canal e publicação no YouTube → Reconectar canal pelo celular**. O servidor mostra um código; a aprovação acontece em `google.com/device`, no navegador do celular, mesmo ao acessar o app pelo endereço externo ou VPN. Na primeira configuração, cadastre uma credencial Google do tipo **TVs e dispositivos com entrada limitada**, pelo próprio painel. As próximas reconexões reutilizam essa credencial. O assistente de computador permanece como alternativa. Consulte o [tutorial de conexão](MANUAL.md#conectar-ou-reconectar-o-canal-pelo-celular).
 
-Em **Ajustes → Downloads do YouTube**, o administrador pode testar um link, atualizar o mecanismo e renovar a sessão com cookies.txt, inclusive exportando pelo Firefox para Android. A sessão de downloads é independente da autorização para publicar no canal. Atualizações são preparadas durante outras tarefas e aplicadas quando os downloads ativos terminarem.
+Em **Ajustes → Downloads do YouTube**, o administrador pode testar links e importar uma sessão em TXT ou JSON. O Sal0 tenta o acesso público, usa a sessão salva quando necessário e preserva as atualizações de sessão recebidas do YouTube. O mecanismo de download pode ser atualizado pelo painel.
+
+Para publicar, o Sal0 renova a autorização do canal em segundo plano, mesmo com o painel fechado. Em caso de falha temporária na renovação, tenta novamente e retoma os envios afetados. Se o Google revogar a autorização ou o YouTube exigir confirmação de login, será necessário confirmar o acesso correspondente. Consulte o [manual](MANUAL.md).
 
 Em **Playlist de cada usuário**, a administração define uma playlist válida para cada conta. A playlist do administrador fica em **Padrões de publicação do administrador**. Com o canal conectado e uma playlist definida no perfil, **Publicar no YouTube** começa marcado para todos os usuários, inclusive contas novas e configurações antigas, e a publicação automática usa **Não listado**. A playlist do perfil é obrigatória: sem ela, a interface e o servidor bloqueiam a publicação. Nos modos Rápido e Detalhado, a playlist do perfil é sempre incluída. **Enviar também para outras playlists** começa desmarcado e permite escolher destinos adicionais naquele canal para o vídeo. O envio continua opcional por vídeo: desmarcado, nada é publicado. Título e capa automática ficam definidos antes da publicação. Vídeos prontos também podem ser publicados pelo painel administrativo, com outra privacidade escolhida explicitamente. O [manual](MANUAL.md#youtube-e-publicação-por-usuário) explica configuração e falhas comuns.
 
@@ -159,7 +161,7 @@ Crie um arquivo `compose.yaml`:
 ```yaml
 services:
   karaoke-app:
-    image: ghcr.io/sal0-apps/sal0-karaoke:12.8.6
+    image: ghcr.io/sal0-apps/sal0-karaoke:12.8.7
     container_name: karaoke-app
     ports:
       - "7885:7860"

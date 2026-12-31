@@ -300,14 +300,16 @@ Na 11.4.1, pastas de pacotes antigos ainda ocupadas não bloqueiam uma atualiza�
 
 Use **Atualizar playlists**, junto da seleção de destinos, para consultar novamente a lista sem gerar uma nova autorização. As escolhas ainda não salvas do mesmo canal permanecem. Se a resposta estiver indisponível, a tela informa o erro e permite uma nova tentativa; uma falha não é tratada como ausência de playlists. **Verificar e renovar conexão** continua disponível para testar a autorização. Depois de uma falha temporária de renovação, as consultas de status não adiam o prazo da próxima tentativa automática. Erros internos incluem um código para localizar o diagnóstico em **Logs atuais**, no próprio app, sem expor credenciais.
 
-Quando o serviço pedir login, abra **Renovar sessão de downloads pelo celular**:
+O Sal0 tenta acessar vídeos públicos sem login. Se o YouTube pedir autenticação e houver uma sessão válida, o app usa essa sessão e a reaproveita nas próximas consultas. Quando o YouTube fornece uma atualização durante uma consulta bem-sucedida, o app salva a sessão atualizada. A sessão de downloads é independente da conta conectada para publicar. O resultado da última consulta aparece em **Downloads do YouTube**.
+
+Se o YouTube exigir login e não houver uma sessão válida, abra **Importar ou substituir a sessão de downloads** e siga estes passos.
 
 1. No Firefox para Android, instale [cookies.txt](https://addons.mozilla.org/pt-BR/android/addon/cookies-txt/) e permita a extensão em navegação privativa.
 2. Em uma aba privativa, faça login no YouTube. Na mesma aba, abra `https://www.youtube.com/robots.txt`.
 3. Exporte os cookies do site em formato Netscape pela extensão e feche a aba privativa. As [instruções do yt-dlp](https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies) explicam como evitar a rotação da sessão exportada.
-4. No app, escolha cookies.txt ou cole o conteúdo e toque em **Salvar sessão**. Depois teste o link e repita a tarefa desejada. Tudo funciona pelo endereço externo do app, sem acesso local ao servidor.
+4. Selecione o TXT no formato Netscape ou uma exportação JSON de cookies de até 512 KB. Também é possível colar o conteúdo. Toque em **Salvar sessão** e depois em **Testar link**. O arquivo de autorização do canal não contém a sessão de downloads.
 
-Os cookies dão acesso à sessão e devem ficar privados. São guardados com permissão 0600; somente domínios do YouTube e Google são aceitos. Um arquivo inválido não substitui o anterior. **Remover sessão de downloads** não desconecta o canal nem altera playlists. Uma sessão expirada pode ser dispensada para vídeos públicos, com uma tentativa limitada sem login. A atualização e o login não tornam acessíveis vídeos removidos ou restrições que sua conta não pode satisfazer.
+Use apenas arquivos exportados por você e envie-os por uma conexão privada e segura. O app filtra os domínios YouTube e Google e grava os dados com permissão 0600. Um arquivo incompleto, sem login ativo ou inválido não substitui a sessão anterior. **Remover sessão de downloads** preserva o canal e as playlists. Se o YouTube continuar exigindo uma confirmação humana, confirme o login no navegador e importe uma nova sessão ou use a mídia original na Biblioteca. A renovação depende das atualizações que o YouTube oferece e das permissões da sua conta.
 
 ### Usuários
 
@@ -359,7 +361,7 @@ Os três modos e as entradas do YouTube na Biblioteca permitem pesquisar por nom
 2. Na primeira vez, abra **Configurar conexão pelo celular (uma vez)**. No navegador do celular, ative **YouTube Data API v3** no projeto Google, configure o público do app e crie um cliente OAuth do tipo **TVs e dispositivos com entrada limitada**. Use a visualização para computador do navegador se necessário; não é necessário usar um PC.
 3. Baixe o JSON dessa credencial ou copie ID e chave. Escolha o arquivo ou cole os campos no app e toque em **Salvar credencial e gerar código**. A credencial antiga de aplicativo para computador não serve para este fluxo; o Google valida o tipo antes de salvá-la.
 4. Toque em **Copiar código** e **Abrir Google no navegador**. Se o navegador não abrir, acesse `google.com/device` no Chrome ou Firefox. Escolha a conta do canal, informe o código e permita o acesso ao YouTube. Volte ao app: ele consulta a aprovação e confirma o nome do canal.
-5. Nas próximas vezes, use apenas **Reconectar canal pelo celular**. **Verificar e renovar conexão** testa a renovação automática e consulta o canal. A conexão é preservada se houver falha temporária de rede; autorização recusada fica identificada como precisando de reconexão.
+5. O Sal0 renova o acesso ao canal em segundo plano, normalmente cinco minutos antes do vencimento, mesmo com o painel fechado. Em uma falha de rede durante a renovação, o app tenta de novo após um minuto e aumenta o intervalo até quinze minutos. Os envios que aguardavam a renovação voltam à fila do mesmo canal com o progresso preservado. **Verificar e renovar conexão** permite testar o acesso manualmente. Use **Reconectar canal pelo celular** se o Google exigir uma nova autorização.
 
 O método autoriza o servidor sem navegador, usando a página oficial do Google no celular; dispensa HTTPS de retorno, portas adicionais, variáveis OAuth no Compose e o assistente Windows. Código pendente continua disponível ao reabrir o app. É possível cancelar ou gerar outro após expirar. Tokens e credenciais ficam privados em `/data/youtube`, com permissão 0600; a tela recebe somente o código para o usuário e o endereço do Google.
 

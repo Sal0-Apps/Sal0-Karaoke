@@ -2982,7 +2982,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                         <p id="ytDeviceMessage" class="yt-status" role="status" aria-live="polite"></p>
                         <button type="button" id="ytDeviceCancel" class="btn-secondary" hidden>Cancelar este código</button>
                     </div>
-                    <p class="compact-note">A renovação do acesso é automática enquanto o Google permitir. Se a autorização expirar em sete dias, confira <a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener noreferrer">Público do projeto Google</a>: projetos externos em Teste têm essa limitação. A aprovação pode voltar a ser exigida se você revogar o acesso.</p>
+                    <p class="compact-note">O Sal0 renova o acesso em segundo plano antes de vencer, mesmo com o painel fechado. Se a internet cair, tenta novamente sozinho. Se a autorização expirar em sete dias, confira <a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener noreferrer">Público do projeto Google</a>: projetos externos em Teste têm essa limitação. A aprovação pode voltar a ser exigida se você revogar o acesso.</p>
                     <details id="ytDesktopFallback"><summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-folder"></use></svg> Já tenho um arquivo do assistente antigo</summary>
                 <details id="ytConnectionGuide" style="margin:.7rem 0"><summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-help"></use></svg> Ainda não tenho o arquivo de autorização</summary>
                     <p class="compact-note">Faça uma vez no computador. Seu servidor continua em HTTP. Não precisa contratar serviços nem cadastrar cobrança.</p>
@@ -3060,22 +3060,22 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
             <details class="card settings-panel" id="youtubeToolsSection">
                 <summary id="youtubeToolsSectionToggle" class="settings-panel-summary" aria-expanded="false" aria-controls="youtubeToolsSectionBody">
                     <span class="settings-panel-heading"><span class="card-title"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-download"></use></svg> Downloads do YouTube</span><span class="settings-panel-trigger"><span data-panel-label data-closed-label="Abrir ajustes">Abrir ajustes</span></span></span>
-                    <span id="youtubeToolsSectionOverview" class="settings-panel-overview">Teste links, renove a sessão e atualize o mecanismo.</span>
+                    <span id="youtubeToolsSectionOverview" class="settings-panel-overview">Acesso automático, teste de link e sessão de downloads.</span>
                 </summary>
                 <div id="youtubeToolsSectionBody" class="settings-panel-body"><div class="settings-panel-actions"><button type="button" id="btnUpdateYoutubeTools" class="btn-secondary"><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-refresh"></use></svg> Atualizar mecanismo</button></div>
-                <p class="compact-note">Downloads e publicação usam conexões diferentes. Para publicar, reconecte o canal acima. Para baixar, teste o link e renove a sessão abaixo quando o YouTube pedir login. Tudo pode ser feito pelo celular, mesmo pela rede externa.</p>
+                <p class="compact-note">O Sal0 tenta o acesso público e usa a sessão salva quando necessário. Se o YouTube atualizar a sessão durante o uso, o Sal0 guarda a mudança automaticamente. A autorização para publicar no canal é separada.</p>
                 <p id="youtubeSessionStatus" class="yt-status" role="status">Verificando sessão de downloads…</p>
                 <label for="youtubeTestUrl" class="label">Link do vídeo para testar</label><input id="youtubeTestUrl" type="url" class="input-text" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off" inputmode="url">
                 <button type="button" id="btnTestYoutubeAccess" class="btn-primary">Testar link</button>
-                <details id="youtubeCookiesGuide" class="yt-defaults"><summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-download"></use></svg> Renovar sessão de downloads pelo celular</summary>
+                <details id="youtubeCookiesGuide" class="yt-defaults"><summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-download"></use></svg> Importar ou substituir a sessão de downloads</summary>
                     <ol class="youtube-auth-steps">
                         <li>No <strong>Firefox para Android</strong>, instale a extensão <a href="https://addons.mozilla.org/pt-BR/android/addon/cookies-txt/" target="_blank" rel="noopener noreferrer">cookies.txt</a>. Em suas permissões, permita funcionar em navegação privativa.</li>
                         <li>Abra uma aba privativa, entre no YouTube e faça login. Na mesma aba, acesse <a href="https://www.youtube.com/robots.txt" target="_blank" rel="noopener noreferrer">youtube.com/robots.txt</a>.</li>
                         <li>Abra a extensão e exporte os cookies do site em formato Netscape. Feche a aba privativa e escolha o arquivo cookies.txt abaixo.</li>
                     </ol>
-                    <p class="compact-note">O arquivo dá acesso à sessão; mantenha-o privado. O servidor guarda apenas os cookies do YouTube e Google. Não precisa informar sua senha aqui. <a href="https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies" target="_blank" rel="noopener noreferrer">Instruções do mecanismo de download</a>.</p>
-                    <label for="youtubeCookiesFile" class="label">Arquivo cookies.txt (até 512 KB)</label><input id="youtubeCookiesFile" type="file" accept=".txt,text/plain" class="input-text">
-                    <details><summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-edit"></use></svg> Colar o conteúdo do arquivo</summary><label for="youtubeCookiesText" class="label">Cookies no formato Netscape</label><textarea id="youtubeCookiesText" class="input-text" rows="5" maxlength="524288" autocapitalize="none" autocomplete="off" spellcheck="false"></textarea></details>
+                    <p class="compact-note">Use uma sessão com acesso ao vídeo e mantenha o arquivo privado. Se o YouTube revogar o acesso ou exigir confirmação, entre no YouTube e importe a nova sessão. O servidor filtra os cookies do YouTube e do Google. O JSON de autorização do canal é outro arquivo. Não precisa informar sua senha aqui. <a href="https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies" target="_blank" rel="noopener noreferrer">Instruções do mecanismo de download</a>.</p>
+                    <label for="youtubeCookiesFile" class="label">Cookies do YouTube em TXT ou JSON (até 512 KB)</label><input id="youtubeCookiesFile" type="file" accept=".txt,.json,text/plain,application/json" class="input-text">
+                    <details><summary><svg class="sal0-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#sal0-edit"></use></svg> Colar o conteúdo do arquivo</summary><label for="youtubeCookiesText" class="label">Cookies em formato Netscape ou JSON</label><textarea id="youtubeCookiesText" class="input-text" rows="5" maxlength="524288" autocapitalize="none" autocomplete="off" spellcheck="false"></textarea></details>
                     <div class="yt-actions"><button type="button" id="btnSaveYoutubeCookies" class="btn-primary">Salvar sessão</button><button type="button" id="btnClearYoutubeCookies" class="btn-secondary">Remover sessão de downloads</button></div>
                 </details>
                 <p id="youtubeAccessMessage" class="yt-status" role="status" aria-live="polite" hidden></p>
@@ -3567,7 +3567,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                     <li><strong>Modelos de reconhecimento:</strong> o administrador instala modelos em Ajustes. Os modelos baixados ficam disponíveis para as contas.</li>
                     <li><strong>Padrões do Modo Rápido:</strong> configure transcrição, visual, revisão e coleção de fundos; salve ao terminar.</li>
                     <li><strong>Usuários:</strong> crie contas comuns ou administrativas. Excluir uma conta não equivale a apagar automaticamente todos os seus arquivos.</li>
-                    <li><strong>YouTube:</strong> se um link autorizado falhar, consulte <strong>Ajustes → Downloads do YouTube → Testar link / Renovar sessão / Atualizar mecanismo</strong> como administrador e tente novamente. A atualização pode não resolver restrições do provedor.</li>
+                    <li><strong>YouTube:</strong> se um link autorizado falhar, consulte <strong>Ajustes → Downloads do YouTube → Testar link</strong> como administrador e tente novamente. A atualização pode não resolver restrições do provedor.</li>
                     <li><strong>Tradução:</strong> atualize o container e os modelos do LibreTranslate no CasaOS/Docker e use <strong>Testar e atualizar idiomas</strong> no Karaokê. O botão verifica a API; não atualiza outro container. Confira PT-BR, chave, tradução de arquivos habilitada, limite de upload e tempo limite se houver falha.</li>
                     <li><strong>Sem conexão:</strong> confirme servidor, porta, rede e certificado HTTPS. No APK, use a faixa inferior para revisar os endereços.</li>
                     <li><strong>Memória ou lentidão:</strong> confira espaço e RAM; um modelo menor pode ajudar na transcrição, com possível perda de qualidade. O Demucs usa CPU e pode levar mais tempo que o vídeo.</li>
@@ -3585,7 +3585,7 @@ html[data-sal0-look]:not([data-sal0-look=legacy]) .youtube-search-panel [role=st
                 </ol>
                 <p>A API tem cota gratuita e pode limitar projetos sem auditoria a vídeos privados. Guarde a autorização como uma senha. Backing vocals e vídeo do modo SRT mostram porcentagem da etapa e avisam o avanço no Telegram; o LibreTranslate informa apenas início e término.</p>
             </details>
-            <p class="compact-note">Versão do servidor: 12.8.6. A transcrição é local. Fontes, modelos e integrações podem acessar serviços externos. Use conteúdo autorizado.</p>
+            <p class="compact-note">Versão do servidor: 12.8.7. A transcrição é local. Fontes, modelos e integrações podem acessar serviços externos. Use conteúdo autorizado.</p>
             <p class="compact-note">Use o servidor pela rede local ou VPN. A busca/importação do YouTube não concede direitos sobre a mídia. OAuth autoriza o acesso ao canal, não o uso de músicas. Confira as permissões do conteúdo e os termos do YouTube antes de importar ou publicar. Não listado permite acesso a quem tiver o link; resultados SRT nunca vão ao YouTube.</p>
             <p class="compact-note"><a href="https://www.youtube.com/static?template=terms" target="_blank" rel="noopener noreferrer">Termos do YouTube</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Privacidade do Google</a> · <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">Revogar acesso ao canal</a></p>
         </div>
@@ -8660,7 +8660,8 @@ function telegramPreferences(){
                 const row = document.createElement('div');
                 const text = document.createElement('p');
                 const labels = { queued: 'Na fila', uploading: 'Enviando', finalizing: 'Aplicando capa e playlist', done: 'Concluído', error: 'Precisa de atenção', auth_required: 'Aguardando reconexão do canal' };
-                text.textContent = `${job.title} · ${labels[job.status] || job.status} · ${job.progress || 0}% · ${job.actual_privacy || job.privacy}`;
+                const waitingForRenewal = job.status === 'error' && job.error_kind === 'refresh_pending';
+                text.textContent = `${job.title} · ${waitingForRenewal ? 'Renovando acesso' : labels[job.status] || job.status} · ${job.progress || 0}% · ${job.actual_privacy || job.privacy}`;
                 row.append(text);
                 if (job.error) { const error = document.createElement('p'); error.className = 'compact-note'; error.textContent = job.error; row.append(error); }
                 if (/^[A-Za-z0-9_-]{11}$/.test(job.video_id || '')) {
@@ -8672,7 +8673,7 @@ function telegramPreferences(){
                     const reconnect = document.createElement('button'); reconnect.type = 'button'; reconnect.className = 'btn-secondary'; reconnect.textContent = 'Reconectar canal';
                     reconnect.onclick = () => openYoutubeRecovery('youtubePublisherSection'); row.append(reconnect);
                 }
-                if (job.status === 'error') {
+                if (job.status === 'error' && !waitingForRenewal) {
                     const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'btn-secondary'; retry.textContent = 'Retomar mesma publicação';
                     retry.onclick = async () => { try { await ytRequest('jobs/' + encodeURIComponent(job.id) + '/retry', { method: 'POST' }); await loadYoutubePublisher(false); } catch (error) { ytMessage(error.message); } };
                     row.append(retry);
@@ -8773,7 +8774,10 @@ function telegramPreferences(){
                 const channel = status.channel_id || status.channel_title || '';
                 const sameChannel = !!channel && channel === youtubePlaylistChannel;
                 youtubeChannelConnected = !!status.connected;
-                ytNotice('ytPublishChannel', status.connected ? '[[sal0:check]] Canal conectado: ' + status.channel_title : (status.message || 'Canal não conectado. Use Reconectar canal pelo celular.'), status.connected ? 'success' : status.recovery === 'auth_required' ? 'error' : 'info');
+                const renewal = status.renew_at ? new Date(status.renew_at * 1000).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}) : '';
+                const retryMessage = 'O Sal0 tentará renovar o acesso automaticamente. Não é preciso reconectar o canal.';
+                const connectedMessage = '[[sal0:check]] Canal conectado: ' + status.channel_title + (renewal ? ' · Renovação automática às ' + renewal : '');
+                ytNotice('ytPublishChannel', status.retry_pending ? retryMessage : status.connected ? connectedMessage : (status.message || 'Canal não conectado. Use Reconectar canal pelo celular.'), status.retry_pending ? 'info' : status.connected ? 'success' : status.recovery === 'auth_required' ? 'error' : 'info');
                 if (!youtubeDeviceSetupSeen) { youtubeDeviceSetupSeen = true; }
                 if (deviceGeneration === youtubeDeviceGeneration) renderYoutubeDevice(status.device_session);
                 ytElement('ytDeviceReconnect').onclick = () => status.device_configured ? startYoutubeDevice(true) : (ytElement('ytDeviceSetup').open = true, ytElement('ytDeviceSetup').scrollIntoView({behavior:'smooth',block:'nearest'}));
@@ -8837,9 +8841,16 @@ function telegramPreferences(){
         }
         function renderYoutubeAccess(access) {
             if (!access) return;
-            const labels = {anonymous:'Sem sessão salva. Vídeos públicos podem funcionar sem login.', saved:'Sessão salva. Use Testar link para conferir o acesso.', expired:'A sessão salva expirou. Renove abaixo pelo celular.', invalid:'A sessão salva precisa ser substituída por um cookies.txt válido.'};
-            ytNotice('youtubeSessionStatus', labels[access.session_state] || labels.anonymous,
-                ['expired','invalid'].includes(access.session_state) ? 'error' : 'info');
+            const labels = {
+                anonymous:'Acesso público automático. Se o YouTube exigir login, importe uma sessão abaixo.',
+                saved:'Sessão salva. O Sal0 a mantém atualizada enquanto o YouTube permitir.',
+                expired:'A sessão expirou. O acesso público continua disponível. Importe outra sessão se o vídeo exigir login.',
+                invalid:'A sessão salva não contém um login válido do YouTube. O Sal0 tentará o acesso público.'
+            };
+            const check = access.last_check;
+            const detail = check?.message ? ' Última consulta: ' + check.message : '';
+            const issue = ['expired','invalid'].includes(access.session_state) || check?.status === 'error';
+            ytNotice('youtubeSessionStatus', (labels[access.session_state] || labels.anonymous) + detail, issue ? 'error' : 'info');
         }
         async function youtubeToolsRequest(path, options = {}) {
             const response = await authFetch('/api/youtube-tools/' + path, options);
@@ -8958,7 +8969,7 @@ function telegramPreferences(){
                 try {
                     const file = ytElement('youtubeCookiesFile').files[0];
                     const text = ytElement('youtubeCookiesText').value.trim();
-                    if (!file && !text) throw new Error('Escolha cookies.txt ou cole seu conteúdo.');
+                    if (!file && !text) throw new Error('Escolha o arquivo de cookies TXT ou JSON ou cole o conteúdo.');
                     const selected = file || new File([text], 'cookies.txt', {type:'text/plain'});
                     if (selected.size > 512 * 1024) throw new Error('O arquivo deve ter até 512 KB.');
                     const form = new FormData(); form.set('cookies_file', selected);
@@ -8983,8 +8994,10 @@ function telegramPreferences(){
                     const result = await youtubeToolsRequest('test', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({url})});
                     renderYoutubeAccess(result.access);
                     ytNotice('youtubeAccessMessage', result.title + '. ' + result.message, 'success');
-                } catch (error) { ytNotice('youtubeAccessMessage', error.message, 'error'); }
-                finally { button.disabled = false; }
+                } catch (error) {
+                    ytNotice('youtubeAccessMessage', error.message, 'error');
+                    try { renderYoutubeAccess(await youtubeToolsRequest('access')); } catch (_) {}
+                } finally { button.disabled = false; }
             };
         });
 
